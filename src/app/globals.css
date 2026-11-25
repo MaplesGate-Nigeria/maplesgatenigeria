@@ -288,17 +288,14 @@ details > summary::-webkit-details-marker {
 }
 
 /* ---------- First-load intro (PageLoader) + nav hold ---------- */
-/* The logo circle (same white capsule as the nav) with MAPLESGATE written out beside it. Plays once per session;
-   later loads are marked <html data-intro="seen"> before paint and skip the cover. CSS fail-safe after 10s. */
+/* The logo circle (same white capsule as the nav) with MAPLESGATE written out beside it. The site's only loader:
+   plays on every full page load. CSS fail-safe after 10s. */
 .page-loader {
   --mark: clamp(64px, 10vw, 104px);
   --word-h: clamp(24px, 4.2vw, 46px);
   --gap: clamp(14px, 2vw, 24px);
   --word-w: calc(var(--word-h) * 8.658); /* viewBox 684 × 79 */
   animation: loader-failsafe 400ms ease 10s forwards;
-}
-:root[data-intro="seen"] .page-loader {
-  display: none;
 }
 @keyframes loader-failsafe {
   to { opacity: 0; visibility: hidden; }
@@ -361,46 +358,6 @@ details > summary::-webkit-details-marker {
 }
 @keyframes loader-ink {
   to { fill-opacity: 1; }
-}
-
-/* ---------- Charging sun (route loader) ---------- */
-/* energy ripples leaving the sun (ChargingSun `ripples`); hidden under reduced motion */
-.ld-ring { opacity: 0; }
-@media (prefers-reduced-motion: no-preference) {
-  .ld-ring {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: ld-ring 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
-    animation-delay: calc(var(--k) * 0.8s);
-  }
-}
-@keyframes ld-ring {
-  0% { transform: scale(1); opacity: 0; }
-  8% { opacity: 0.85; }
-  100% { transform: scale(2.4); opacity: 0; }
-}
-.sun-ray { opacity: 1; }
-@media (prefers-reduced-motion: no-preference) {
-  /* rays light one after another, clockwise from 12 o'clock, like battery cells filling */
-  .sun-ray {
-    opacity: 0.14;
-    animation: ray-charge 1.6s ease-in-out infinite;
-    animation-delay: calc(var(--k) * 0.16s);
-  }
-  .sun-core {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: core-pulse 1.6s ease-in-out infinite;
-  }
-}
-@keyframes ray-charge {
-  0%, 6% { opacity: 0.14; }
-  16%, 80% { opacity: 1; }
-  100% { opacity: 0.14; }
-}
-@keyframes core-pulse {
-  0%, 100% { transform: scale(0.94); }
-  60% { transform: scale(1.04); }
 }
 
 /* ---------- Process journey: Maplesgate service van ---------- */

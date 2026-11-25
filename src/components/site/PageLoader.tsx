@@ -5,8 +5,9 @@
 // the word tucks away, the circle floats up into the nav's logo spot while the page shows through, and the header
 // clones its two pills out of that circle (src/lib/nav-entry.ts).
 // · Server-rendered, so it shows before hydration; the drawing is pure CSS (globals.css, "First-load intro").
-// · Plays once per browser session. Later full loads skip the cover (an inline script in layout.tsx marks <html>
-//   before paint) and play only the nav entry.
+// · The site's only loader (owner decision, 2026-11-25). Plays on every public page: mounted by
+//   app/(site)/template.tsx, which remounts on each navigation (full loads and in-site page changes). /admin sits
+//   outside the (site) group and never shows it.
 // · While the cover holds (`data-hold`), the nav capsules stay hidden; removing it reveals the nav logo on the
 //   same frame the flying circle lands on it.
 // · Fail-safes: CSS hides the cover and shows the nav after 10s even if JS never runs; <noscript> skips both.
@@ -18,8 +19,8 @@ import { signalNavEnter } from "@/lib/nav-entry";
 
 const WORD = "MAPLESGATE";
 const MIN_VISIBLE = 2050; // ms from navigation start: the word finishes writing (~1.8s) and rests a beat
-const SEEN_KEY = "mg-intro";
 const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+let firstPlay = true; // false after the full-load play; later plays are in-site page changes
 
 export function PageLoader() {
   const [gone, setGone] = useState(false);
@@ -42,16 +43,7 @@ export function PageLoader() {
       raf = requestAnimationFrame(() => setGone(true));
     };
 
-    // Seen this session: the cover never showed (CSS); just release the nav.
-    if (document.documentElement.dataset.intro === "seen") {
-      raf = requestAnimationFrame(handOff);
-      return () => cancelAnimationFrame(raf);
-    }
-
     const finish = () => {
-      try {
-        sessionStorage.setItem(SEEN_KEY, "1");
-      } catch {}
       const flyX = flyXRef.current, flyY = flyYRef.current, word = wordRef.current;
       if (reduce || !flyX || !flyY || !word) {
         cover.animate([{ opacity: 1 }, { opacity: 0 }], { duration: reduce ? 200 : 0, fill: "forwards" }).onfinish = handOff;
@@ -100,8 +92,13 @@ export function PageLoader() {
       };
     }
 
-    // Normal: once the window has loaded and the word has been written
-    const onLoad = () => timers.push(window.setTimeout(finish, reduce ? 0 : Math.max(0, MIN_VISIBLE - performance.now())));
+    // Normal: once the window has loaded and the word has been written. On a full load the CSS drawing starts at
+    // first paint, so time it from navigation start; on an in-site page change (template remount) the drawing
+    // starts now, so time it from mount.
+    const mountedAt = firstPlay ? 0 : performance.now();
+    firstPlay = false;
+    const onLoad = () =>
+      timers.push(window.setTimeout(finish, reduce ? 0 : Math.max(0, MIN_VISIBLE - (performance.now() - mountedAt))));
     if (document.readyState === "complete") onLoad();
     else window.addEventListener("load", onLoad, { once: true });
     return () => {

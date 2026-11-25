@@ -30,6 +30,7 @@ Rebuild of maplesgatenigeria.com (WordPress) as a Next.js site with its own CMS,
 - **Local only, never committed:** `docs/`, `art-direction/`, `brand-source/`, any `*.pdf` (e.g. the Project Setup and Delivery Guide), `public/screencapture-*.png`, and `.env*.local`. These are all in `.gitignore`; never force-add them (`git add -f`).
 
 ## Repo map (filled in as the build progresses)
+- `src/app/(site)/`: every public page. Its `template.tsx` plays the MAPLESGATE loader (`PageLoader`, the site's only loader) on every full load and page change. **Build `/admin` outside `(site)`** so the admin never shows the loader.
 - `docs/`: plan, setup, decisions, content gaps, checklists, handover (local only, not in git)
 - `art-direction/`: internal references and concepts (local only, never shipped)
 - `brand-source/`: original logo files pulled from the live site (local only)

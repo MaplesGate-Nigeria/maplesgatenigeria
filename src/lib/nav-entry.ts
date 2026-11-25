@@ -1,24 +1,21 @@
 // Nav entry: the hand-off between the PageLoader and the header (owner decision, 2026-11-23).
 // The loader's logo circle floats up into the nav's logo spot, then signals; the header answers by cloning two pills
 // out of that circle (the pill bar and the Shop / Get started capsule; on phones, the menu button), sending each to
-// its place and unrolling it to full width. The signal is sticky, so a header that subscribes late still plays.
+// its place and unrolling it to full width.
+// The loader plays on every page (template.tsx), so the signal repeats: each landing replays the entry. It's also
+// sticky, so a header that subscribes after the first landing still plays once.
 
 let entered = false;
 const subscribers = new Set<() => void>();
 
 export function signalNavEnter() {
-  if (entered) return;
   entered = true;
   subscribers.forEach((fn) => fn());
-  subscribers.clear();
 }
 
 export function onNavEnter(fn: () => void) {
-  if (entered) {
-    fn();
-    return () => {};
-  }
   subscribers.add(fn);
+  if (entered) fn();
   return () => {
     subscribers.delete(fn);
   };
