@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 // A9 "Lighting the way": silhouette skyline that rises out of the footer (dusk silhouette mode).
-// Back → front: distant hills · Abuja (Aso Rock, National Mosque, towers) · village + solar mini-grid.
+// Back → front: distant mainland · Lagos (Lekki-Ikoyi Link Bridge over the lagoon, Lagos Island and Victoria Island
+// towers, NECOM House, the Cathedral Church of Christ spire) · village + solar mini-grid.
 // The front plane is navy-950, the footer colour, so the skyline melts into the footer.
 // Red only on live elements: lit windows (twinkle) and current along the power line.
 // NOTE: landmarks are simplified silhouettes drawn from memory; trace from CC-licensed photos in an accuracy pass.
@@ -53,7 +54,7 @@ export function FooterSkyline({ className }: { className?: string }) {
       preserveAspectRatio="xMidYMax slice"
       className={className}
       role="img"
-      aria-label="Silhouette at dusk: Abuja's skyline with Aso Rock and the National Mosque gives way to a village powered by a solar mini-grid, windows lighting up along the power line."
+      aria-label="Silhouette at dusk: the Lagos skyline, with the Lekki-Ikoyi Link Bridge over the lagoon, gives way to a village powered by a solar mini-grid, windows lighting up along the power line."
     >
       {/* dusk sky: page white → navy, so the skyline dissolves into the footer (owner-approved gradient) */}
       <defs>
@@ -72,43 +73,68 @@ export function FooterSkyline({ className }: { className?: string }) {
       {/* moon */}
       <path d="M1186,46 a22,22 0 1,0 16,38 a17,17 0 1,1 -16,-38 Z" fill="var(--color-navy-50)" />
 
-      {/* BACK: distant hills */}
-      <path d="M0,196 C160,168 300,186 470,172 C650,156 820,188 1010,170 C1180,154 1320,178 1440,166 L1440,260 L0,260 Z" fill={BACK} opacity="0.55" />
-
-      {/* MID: Abuja */}
-      <g fill={MID}>
-        {/* Aso Rock */}
-        <path d="M20,260 L22,214 C40,150 92,98 160,80 C214,68 262,86 292,124 C310,148 322,182 330,212 L334,260 Z" />
-        <path d="M236,80 C252,76 270,84 280,98 C268,94 252,92 236,80 Z" />
-        {/* towers */}
-        <rect x="352" y="150" width="40" height="110" />
-        <rect x="398" y="112" width="34" height="148" />
-        <path d="M398,112 L415,92 L432,112 Z" />
-        <rect x="438" y="166" width="50" height="94" />
-        <rect x="494" y="132" width="30" height="128" />
-        <rect x="530" y="176" width="40" height="84" />
-        {/* National Mosque: drum, dome, finial, four minarets */}
-        <rect x="604" y="204" width="122" height="56" />
-        <path d="M618,206 A47,47 0 0,1 712,206 Z" />
-        <rect x="663" y="144" width="3" height="16" />
-        <circle cx="664.5" cy="142" r="3" />
-        {[590, 612, 712, 734].map((x) => (
-          <g key={x}>
-            <rect x={x} y="128" width="8" height="132" />
-            <path d={`M${x - 1},128 L${x + 4},112 L${x + 9},128 Z`} />
-          </g>
+      {/* BACK: distant mainland (Lagos is flat: a low horizon with far-off blocks, no hills) */}
+      <g fill={BACK} opacity="0.55">
+        <path d="M0,206 C200,198 360,204 520,198 C700,192 860,204 1040,196 C1200,190 1330,200 1440,194 L1440,260 L0,260 Z" />
+        {[[204, 188, 18], [226, 178, 14], [244, 192, 24], [296, 184, 16], [740, 182, 20], [764, 190, 26]].map(([x, y, w]) => (
+          <rect key={x} x={x} y={y} width={w} height={260 - y} />
         ))}
+      </g>
+
+      {/* MID: Lagos */}
+      {/* lagoon under the bridge: hatched water lines, no gradient */}
+      <g stroke={BACK} strokeWidth="1.2" strokeLinecap="round" opacity="0.8">
+        <path d="M0,230 H96 M112,230 H210 M226,230 H330" />
+        <path d="M14,236 H70 M86,236 H180 M196,236 H262 M278,236 H336" />
+      </g>
+      <g fill={MID}>
+        {/* Lekki-Ikoyi Link Bridge: single pylon, cable fan, deck on piers */}
+        <path d="M-10,218 H320 V223 H-10 Z" />
+        {[40, 96, 214, 280].map((x) => (
+          <rect key={x} x={x} y="223" width="4" height="23" />
+        ))}
+        <path d="M136,246 L146,164 L146,86 L150,78 L154,86 L154,164 L164,246 L157,246 L150,184 L143,246 Z" />
+        {/* towers: Lagos Island and Victoria Island */}
+        <rect x="334" y="170" width="30" height="90" />
+        {/* NECOM House with its mast */}
+        <rect x="370" y="96" width="34" height="164" />
+        <rect x="386" y="50" width="2" height="46" />
+        <rect x="380" y="64" width="14" height="2" />
+        <rect x="382" y="78" width="10" height="2" />
+        <rect x="410" y="150" width="26" height="110" />
+        {/* sail-topped tower */}
+        <path d="M444,260 L444,120 Q468,108 484,84 L484,260 Z" />
+        <rect x="490" y="136" width="28" height="124" />
+        <rect x="496" y="124" width="16" height="12" />
+        {/* Cathedral Church of Christ, Marina: nave and spire */}
+        <rect x="530" y="214" width="64" height="46" />
+        <path d="M530,214 L562,198 L594,214 Z" />
+        <rect x="596" y="168" width="16" height="92" />
+        <path d="M594,168 L604,118 L614,168 Z" />
+        {/* Eko Atlantic glass towers */}
+        <path d="M628,260 L628,122 L644,106 L658,116 L658,260 Z" />
+        <rect x="664" y="140" width="24" height="120" />
+        <rect x="694" y="160" width="34" height="100" />
+        <rect x="702" y="150" width="18" height="10" />
         {/* low city edge */}
-        <rect x="748" y="214" width="44" height="46" />
-        <rect x="796" y="226" width="30" height="34" />
+        <rect x="736" y="200" width="40" height="60" />
+        <rect x="780" y="220" width="44" height="40" />
+      </g>
+      {/* bridge cables (thin strokes, drawn after the fills so they cross the deck cleanly) */}
+      <g stroke={MID} strokeWidth="1" fill="none">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <path key={i} d={`M${16 + i * 21},219 L150,${92 + i * 10} L${284 - i * 21},219`} />
+        ))}
       </g>
       <Windows
         seed={1}
         start={200}
         list={[
-          [360, 160, 5, 7], [372, 176, 5, 7], [360, 200, 5, 7], [406, 124, 5, 7], [418, 146, 5, 7], [406, 182, 5, 7],
-          [418, 214, 5, 7], [446, 178, 5, 7], [470, 196, 5, 7], [500, 146, 5, 7], [508, 170, 5, 7], [500, 210, 5, 7],
-          [540, 188, 5, 7], [556, 206, 5, 7], [654, 222, 6, 10], [674, 222, 6, 10], [756, 226, 5, 7],
+          [340, 180, 5, 7], [352, 196, 5, 7], [340, 214, 5, 7], [376, 108, 5, 7], [390, 124, 5, 7], [376, 146, 5, 7],
+          [390, 170, 5, 7], [376, 196, 5, 7], [416, 162, 5, 7], [426, 190, 5, 7], [470, 122, 5, 7], [452, 160, 5, 7],
+          [468, 188, 5, 7], [496, 148, 5, 7], [506, 172, 5, 7], [548, 226, 6, 10], [572, 226, 6, 10], [634, 128, 5, 7],
+          [646, 150, 5, 7], [634, 184, 5, 7], [670, 152, 5, 7], [678, 196, 5, 7], [702, 172, 5, 7], [716, 200, 5, 7],
+          [744, 212, 5, 7], [790, 230, 5, 7],
         ]}
       />
 
