@@ -1,8 +1,9 @@
 // Inner-page banner: the live site's page title ("Our services.", "Equipment & Machinery.") with its breadcrumb.
 // Two looks:
-// · default: on paper, with generated irradiance contours (B4) drifting faintly on the right (Blog, Shop)
+// · default: on paper, with generated irradiance contours (B4) drifting faintly on the right (Shop)
 // · photo: an art-directed background photo under a solid navy layer with white text (Services and its
-//   sub-pages use the owner's "all equipment" image; owner decision, 2026-11-21)
+//   sub-pages use the owner's "all equipment" image, owner decision 2026-11-21; Blog uses the owner's sunset
+//   image, 2026-11-25)
 // The title's closing period is the brand red. A single <h1> per page.
 import Link from "next/link";
 import { ContourField } from "@/components/art/ContourField";
@@ -17,6 +18,15 @@ export const equipmentPhoto: Photo = {
   desktop: { src: "/bg/equipment-desktop-v1.jpg", width: 1920, height: 1080 },
   mobile: { src: "/bg/equipment-mobile-v1.jpg", width: 720, height: 960 },
   position: "55% 50%",
+};
+
+// Blog: sunset over the sea with a boat in silhouette (owner-supplied concept "blog-strip-background", 2026-11-25;
+// from Unsplash, free under the Unsplash License, no attribution required). Positioned so the sun and the boat stay
+// in frame on the short desktop strip.
+export const blogPhoto: Photo = {
+  desktop: { src: "/bg/blog-desktop-v1.jpg", width: 1920, height: 1080 },
+  mobile: { src: "/bg/blog-mobile-v1.jpg", width: 720, height: 960 },
+  position: "50% 68%",
 };
 
 export function PageBanner({
