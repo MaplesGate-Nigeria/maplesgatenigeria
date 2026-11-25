@@ -1,10 +1,10 @@
 # Maplesgate Nigeria website: rules for AI assistants and developers
 
-Rebuild of maplesgatenigeria.com (WordPress) as Next.js + Payload CMS 3. The full approved plan is in `docs/PLAN.md`, and decisions are in `docs/DECISIONS.md`. Read both before making structural changes.
+Rebuild of maplesgatenigeria.com (WordPress) as a Next.js site with its own CMS, built from scratch. The full approved plan is in `docs/PLAN.md`, and decisions are in `docs/DECISIONS.md`. Read both before making structural changes.
 
 ## Stack
-- Next.js App Router + TypeScript, with **Payload 3** in the same app (`/admin`, `/api`). Public pages are static and use on-demand revalidation.
-- **Supabase** provides Postgres (Payload tables in the `payload` schema, RLS on, not exposed to the Data API) **and Auth** for all users (Email + Google, TOTP MFA for staff). Payload uses a custom auth strategy that trusts the Supabase session.
+- Next.js App Router + TypeScript. **The CMS and admin (`/admin`) are built from scratch in the same app.** Payload CMS was dropped on 2026-11-25, so don't add Payload or any other third-party CMS, and read Payload mentions in `docs/PLAN.md` as "the in-house CMS". Public pages are static and use on-demand revalidation.
+- **Supabase** provides Postgres (RLS on every table) **and Auth** for all users (Email + Google, TOTP MFA for staff). The admin trusts the Supabase session.
 - **Cloudflare:** DNS, R2 media (`media.maplesgatenigeria.com`), and Turnstile. **Resend** handles email, **Upstash** rate limiting, and **Vercel** hosting (London region).
 - Tailwind v4 with tokens in `@theme`. Fonts are Chivo and Chivo Mono. Light theme only, plus PWA.
 
@@ -37,4 +37,4 @@ Rebuild of maplesgatenigeria.com (WordPress) as Next.js + Payload CMS 3. The ful
 ## Commands
 - `npm run dev`: local preview (Next 16.4 + Turbopack). Read `node_modules/next/dist/docs/` before using unfamiliar Next APIs (see `AGENTS.md`).
 - `npx tsc --noEmit` and `npm run lint`: must both be clean before any commit.
-- Current state: a front-end-only preview built against `src/content/site.ts` (verbatim live-site copy). Payload, Supabase, R2 and auth are not wired yet.
+- Current state: a front-end-only preview built against `src/content/site.ts` (verbatim live-site copy). The CMS, Supabase, R2 and auth are not built or wired yet.

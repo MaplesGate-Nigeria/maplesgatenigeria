@@ -1,6 +1,6 @@
 // Typed fixture content, taken VERBATIM from maplesgatenigeria.com.
 // Only edits allowed by docs/PLAN.md: typo/spacing fixes and replacing banned vague CTAs.
-// Becomes the Payload seed later. CONFIRM = pending client (docs/CONTENT_GAPS.md).
+// Becomes the CMS seed data later. CONFIRM = pending client (docs/CONTENT_GAPS.md).
 
 export const site = {
   name: "Maplesgate Nigeria",
@@ -25,10 +25,10 @@ export const site = {
 export type NavItem = { label: string; href: string; note?: string; children?: readonly NavItem[] };
 
 // Main menu in the live site's exact order (Home · Blog · About · Contact · Services ▾) so returning visitors aren't
-// confused (owner decision). Blog links to a placeholder page until Payload CMS powers it (the live blog only holds
+// confused (owner decision). Blog links to a placeholder page until the in-house CMS powers it (the live blog only holds
 // theme demo posts, so none are carried over). Shop isn't in the live menu (the live header only has a cart icon),
 // so it sits at the right of the header beside the CTA, where that cart was (see `shopLink`); it's also a
-// placeholder until Payload handles products. The Services dropdown carries the live sub-pages; the live "Green
+// placeholder until the in-house CMS handles products. The Services dropdown carries the live sub-pages; the live "Green
 // Energy and Solar System" page is empty, so it points at the solar section.
 export const nav: readonly NavItem[] = [
   { label: "Home", href: "/" },

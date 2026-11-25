@@ -4,7 +4,7 @@
 // (name, email, telephone, comment) shown as placeholders like the concept (labels kept for screen readers),
 // validates in the browser, and on submit shows an honest "preview" notice with
 // the real phone/WhatsApp route. NOTHING IS SENT OR STORED.
-// TODO(backend): replace onSubmit with a POST to a Payload form-builder submission (Forms / FormSubmissions), a
+// TODO(backend): replace onSubmit with a POST to our own form-submission endpoint (stored in Supabase), a
 // Resend notification to the team, Cloudflare Turnstile and Upstash rate limiting. See docs/DECISIONS.md and the
 // project memory note "contact-form-dummy".
 import { useState, type FormEvent } from "react";

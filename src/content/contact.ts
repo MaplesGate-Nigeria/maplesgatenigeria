@@ -3,7 +3,7 @@
 // · Testimonials removed (owner decision): the live section repeats one identical quote under three stock avatars,
 //   so it is not verifiable proof.
 // · The form is a front-end DUMMY for now (owner decision): it validates and shows a clear "preview" notice but
-//   sends nothing. It will be wired to Payload form-builder + Resend (with Turnstile and rate limiting) when the
+//   sends nothing. It will be wired to our own form backend (Supabase) + Resend (with Turnstile and rate limiting) when the
 //   backend lands. See docs/DECISIONS.md.
 // Edits: typos/grammar and vague buttons only (originals noted).
 

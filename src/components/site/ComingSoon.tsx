@@ -1,4 +1,4 @@
-// Placeholder body for pages Payload CMS will power later (Blog, Shop). Honest by design: it says the page is on
+// Placeholder body for pages the in-house CMS will power later (Blog, Shop). Honest by design: it says the page is on
 // the way and shows no invented posts or products, then routes visitors to real pages (a ruled list, not cards).
 // The pages using it are noindex until real content exists.
 import type { ReactNode } from "react";

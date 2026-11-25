@@ -1,5 +1,5 @@
 // Blog: PLACEHOLDER (owner decision, 2026-11-20). The live blog only holds theme demo posts, so none are carried
-// over and none are invented. No SVGs on this page (owner decision): no illustration, no banner contours. TODO(payload): replace with the Posts collection (listing: featured post + editorial
+// over and none are invented. No SVGs on this page (owner decision): no illustration, no banner contours. TODO(cms): replace with posts from the in-house CMS (listing: featured post + editorial
 // grid; article pages with Lexical rich text, categories, SEO), and drop noindex once the first post is published.
 import type { Metadata } from "next";
 import { ClosingBand } from "@/components/site/ClosingBand";

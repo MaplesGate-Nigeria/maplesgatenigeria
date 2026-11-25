@@ -1,5 +1,5 @@
 // Shop: PLACEHOLDER (owner decision, 2026-11-20). The live shop only holds theme demo products ($0 items), so none
-// are carried over and none are invented. TODO(payload): Products + ProductCategories collections with the
+// are carried over and none are invented. TODO(cms): products and product categories in the in-house CMS, with the
 // SiteSettings "shop mode" toggle (comingSoon | catalog); catalog mode lists products with a quote CTA. Checkout is
 // a later phase (see docs/PLAN.md). No SVGs on this page (owner decision): no illustration, no banner contours. Drop noindex once real products are published.
 import type { Metadata } from "next";

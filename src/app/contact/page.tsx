@@ -3,7 +3,7 @@
 // Order: dark photo banner → statement → four services beside the navy "learn more" panel → FAQ panel with the
 // message form → mission → Trusted by (the Home spinning disk, directly above the footer silhouette; placement rule
 // in ClosingBand.tsx). The live testimonials are removed (owner decision) and the form is a front-end dummy until
-// Payload + Resend are wired (owner decision).
+// the form backend + Resend are wired (owner decision).
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import Link from "next/link";
