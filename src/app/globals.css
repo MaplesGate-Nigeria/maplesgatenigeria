@@ -1,0 +1,1017 @@
+@import "tailwindcss";
+
+/* ============================================================
+   Maplesgate design tokens
+   Brand: signal #FF3131 (logo red) · red-ink #D42020 · navy #092357
+   Surfaces: paper ~60% · navy ~30% · mist 5–8% · red ≤5%
+   ============================================================ */
+@theme {
+  /* Navy scale, derived from brand navy #092357 (900) */
+  --color-navy-50: #f0f3f8;
+  --color-navy-100: #e3e8f2; /* mist */
+  --color-navy-200: #c9d2e6;
+  --color-navy-300: #a5b3d3;
+  --color-navy-400: #7f93bf;
+  --color-navy-500: #5a72a8;
+  --color-navy-600: #3a5a9b;
+  --color-navy-700: #1f3f82;
+  --color-navy-800: #12306d;
+  --color-navy-900: #092357; /* brand navy */
+  --color-navy-950: #061838;
+
+  --color-paper: #f7f4ee;
+  --color-paper-200: #ece6da;
+  --color-ink: #0b1733;
+
+  --color-signal: #ff3131; /* logo red: marks, large text, CTA fills, red on navy */
+  --color-signal-hover: #e82626;
+  --color-signal-ink: #d42020; /* body-size red text on light surfaces only */
+  --color-signal-ink-hover: #b81b1b;
+  --color-signal-shade: #7a0d0d; /* clay shadow on red surfaces (charging sun) */
+
+  --font-sans: var(--font-chivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-chivo-mono), ui-monospace, monospace;
+
+  --radius-xs: 2px;
+
+  --ease-current: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* Fluid type scale */
+  --text-display: clamp(2.6rem, 1.5rem + 3.6vw, 4.75rem);
+  --text-display--line-height: 0.95;
+  --text-display--letter-spacing: -0.035em;
+  --text-h1: clamp(2.25rem, 1.5rem + 3vw, 4rem);
+  --text-h1--line-height: 1;
+  --text-h1--letter-spacing: -0.03em;
+  --text-h2: clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem);
+  --text-h2--line-height: 1.05;
+  --text-h2--letter-spacing: -0.02em;
+  --text-h3: clamp(1.25rem, 1.1rem + 0.6vw, 1.5rem);
+  --text-h3--line-height: 1.2;
+  --text-lede: clamp(1.125rem, 1.05rem + 0.35vw, 1.3rem);
+  --text-lede--line-height: 1.5;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01";
+}
+
+::selection {
+  background: var(--color-signal);
+  color: #fff;
+}
+
+/* Designed focus ring: never the browser default */
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* ---------- Textures ---------- */
+/* B2 grain on navy surfaces */
+.tex-grain {
+  position: relative;
+  isolation: isolate;
+}
+.tex-grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* B3 blueprint grid on mist surfaces (8px minor / 64px major) */
+.tex-blueprint {
+  background-color: var(--color-navy-100);
+  background-image:
+    linear-gradient(to right, rgb(9 35 87 / 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(9 35 87 / 0.09) 1px, transparent 1px),
+    linear-gradient(to right, rgb(9 35 87 / 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(9 35 87 / 0.035) 1px, transparent 1px);
+  background-size: 64px 64px, 64px 64px, 8px 8px, 8px 8px;
+}
+
+/* ---------- Motion (energy-tied only; all disabled under reduced motion) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .anim-current {
+    animation: current 1.4s linear infinite;
+  }
+  .anim-window {
+    opacity: 0;
+    animation: window-on 400ms var(--ease-current) forwards;
+  }
+  .anim-sun {
+    animation: sun-set 2.4s var(--ease-current) both;
+  }
+  .anim-smoke {
+    animation: smoke 4s ease-out infinite;
+  }
+  .anim-drift {
+    animation: drift 60s linear infinite alternate;
+  }
+  .anim-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: draw 1.2s var(--ease-current) forwards;
+  }
+  /* PowerLine rail draws in as each section scrolls into view (progressive enhancement) */
+  @supports (animation-timeline: view()) {
+    .rail-draw {
+      transform-origin: top;
+      animation: rail linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 45%;
+    }
+  }
+}
+
+@keyframes current {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+@keyframes window-on {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes sun-set {
+  from {
+    transform: translateY(-70px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@keyframes smoke {
+  0% {
+    transform: translate(0, 0) scale(0.6);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(18px, -90px) scale(1.6);
+    opacity: 0;
+  }
+}
+@keyframes drift {
+  to {
+    transform: translate(-40px, 16px);
+  }
+}
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes rail {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* FAQ disclosure marker */
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Hero slider */
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes progress {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .anim-spin {
+    animation: spin-slow 24s linear infinite;
+  }
+}
+
+/* Dot field (reach section), our own texture in place of the theme's dots-map.svg */
+.tex-dots {
+  background-image: radial-gradient(circle, rgb(9 35 87 / 0.13) 1.6px, transparent 2px);
+  background-size: 16px 16px;
+}
+
+/* Footer skyline: windows flicker on like lights coming on at dusk */
+@keyframes twinkle {
+  0%, 100% { opacity: 1; }
+  45% { opacity: 1; }
+  50% { opacity: 0.25; }
+  56% { opacity: 1; }
+  80% { opacity: 0.75; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .anim-twinkle {
+    animation: twinkle 4s ease-in-out infinite;
+  }
+}
+
+/* ---------- Scroll storytelling (StoryThread). Hidden states apply only once JS marks a chapter off. ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  [data-on] .story-rise {
+    transition: opacity 700ms var(--ease-current), translate 700ms var(--ease-current);
+    transition-delay: var(--d, 0ms);
+  }
+  [data-on="false"] .story-rise {
+    opacity: 0;
+    translate: 0 28px;
+  }
+  [data-on] .story-light {
+    transition: opacity 500ms ease;
+    transition-delay: var(--d, 0ms);
+  }
+  [data-on="false"] .story-light {
+    opacity: 0;
+  }
+  [data-on] .story-power {
+    transition: filter 1600ms ease, opacity 1600ms ease;
+  }
+  [data-on="false"] .story-power {
+    filter: grayscale(1) brightness(1.05);
+    opacity: 0.4;
+  }
+  [data-on] .story-logo {
+    transition: filter 600ms ease, opacity 600ms ease;
+    transition-delay: var(--d, 0ms);
+  }
+  [data-on="false"] .story-logo {
+    filter: grayscale(1);
+    opacity: 0.12;
+  }
+}
+
+/* ---------- First-load intro (PageLoader) + nav hold ---------- */
+/* The logo circle (same white capsule as the nav) with MAPLESGATE written out beside it. Plays once per session;
+   later loads are marked <html data-intro="seen"> before paint and skip the cover. CSS fail-safe after 10s. */
+.page-loader {
+  --mark: clamp(64px, 10vw, 104px);
+  --word-h: clamp(24px, 4.2vw, 46px);
+  --gap: clamp(14px, 2vw, 24px);
+  --word-w: calc(var(--word-h) * 8.658); /* viewBox 684 × 79 */
+  animation: loader-failsafe 400ms ease 10s forwards;
+}
+:root[data-intro="seen"] .page-loader {
+  display: none;
+}
+@keyframes loader-failsafe {
+  to { opacity: 0; visibility: hidden; }
+}
+/* While the cover holds, the nav capsules wait (the flying circle reveals them); never longer than 10s */
+:root:has(.page-loader[data-hold]) [data-nav-capsule] {
+  opacity: 0;
+  animation: nav-failsafe 1ms linear 10s forwards;
+}
+@keyframes nav-failsafe {
+  to { opacity: 1; }
+}
+.loader-lockup {
+  gap: var(--gap);
+}
+.loader-mark {
+  width: var(--mark);
+  height: var(--mark);
+  box-shadow: 0 14px 34px -18px rgb(9 35 87 / 0.45), 0 4px 12px -8px rgb(9 35 87 / 0.25), inset 0 0 0 1px rgb(9 35 87 / 0.12);
+}
+.loader-word {
+  display: block;
+  width: var(--word-w);
+  height: var(--word-h);
+  overflow: visible;
+}
+.loader-word__text {
+  font-family: var(--font-chivo), ui-sans-serif, system-ui, sans-serif;
+  font-size: 100px;
+  font-weight: 900;
+  fill: #000; /* the logo wordmark is black, as supplied */
+  stroke: #000;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* the circle pops in centred, then slides left as the word is written out beside it */
+  .loader-lockup {
+    animation: loader-shift 1100ms cubic-bezier(0.65, 0, 0.35, 1) 320ms both;
+  }
+  .loader-mark {
+    animation: loader-pop 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  .loader-word__text tspan {
+    fill-opacity: 0;
+    stroke-dasharray: 900;
+    stroke-dashoffset: 900;
+    animation: loader-draw 760ms cubic-bezier(0.65, 0, 0.35, 1) forwards, loader-ink 340ms ease forwards;
+    animation-delay: calc(420ms + var(--i) * 80ms), calc(860ms + var(--i) * 80ms);
+  }
+}
+@keyframes loader-shift {
+  from { transform: translateX(calc((var(--word-w) + var(--gap)) / 2)); }
+}
+@keyframes loader-pop {
+  from { opacity: 0; transform: scale(0.6); }
+}
+@keyframes loader-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes loader-ink {
+  to { fill-opacity: 1; }
+}
+
+/* ---------- Charging sun (route loader) ---------- */
+/* energy ripples leaving the sun (ChargingSun `ripples`); hidden under reduced motion */
+.ld-ring { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .ld-ring {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: ld-ring 2.4s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+    animation-delay: calc(var(--k) * 0.8s);
+  }
+}
+@keyframes ld-ring {
+  0% { transform: scale(1); opacity: 0; }
+  8% { opacity: 0.85; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+.sun-ray { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  /* rays light one after another, clockwise from 12 o'clock, like battery cells filling */
+  .sun-ray {
+    opacity: 0.14;
+    animation: ray-charge 1.6s ease-in-out infinite;
+    animation-delay: calc(var(--k) * 0.16s);
+  }
+  .sun-core {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: core-pulse 1.6s ease-in-out infinite;
+  }
+}
+@keyframes ray-charge {
+  0%, 6% { opacity: 0.14; }
+  16%, 80% { opacity: 1; }
+  100% { opacity: 0.14; }
+}
+@keyframes core-pulse {
+  0%, 100% { transform: scale(0.94); }
+  60% { transform: scale(1.04); }
+}
+
+/* ---------- Process journey: Maplesgate service van ---------- */
+.pj-wheel { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .pj-moving svg { animation: pj-bob 0.28s ease-in-out infinite alternate; }
+  .pj-moving .pj-wheel { animation: pj-spin 0.32s linear infinite; }
+  .pj-back .pj-wheel { animation-direction: reverse; }
+  .pj-moving .pj-beacon { animation: pj-beacon 0.5s steps(1) infinite; }
+}
+@keyframes pj-spin { to { transform: rotate(360deg); } }
+@keyframes pj-bob { to { transform: translateY(-0.8px); } }
+@keyframes pj-beacon { 50% { opacity: 0.25; } }
+
+/* Footer skyline sky (FooterSkyline.tsx). Default: fades from the page white into the footer navy. When a navy
+   section leads into the footer ([data-footer-lead="dusk"], e.g. Trusted by on Home), the sky continues from that
+   navy and lightens toward the horizon, so the silhouettes still read against it. */
+:root {
+  --sky-0: #ffffff;
+  --sky-1: var(--color-navy-100);
+  --sky-2: var(--color-navy-400);
+  --sky-3: var(--color-navy-800);
+  --sky-4: var(--color-navy-950);
+}
+body:has([data-footer-lead="dusk"]) {
+  --sky-0: var(--color-navy-950);
+  --sky-1: var(--color-navy-800);
+  --sky-2: var(--color-navy-600);
+  --sky-3: var(--color-navy-500);
+  --sky-4: var(--color-navy-400);
+}
+
+/* ScrollStack (React Bits, adapted: src/components/bits/ScrollStack.tsx). Cards flow normally everywhere; they pin
+   and stack only where every card fits on one screen (≥1024 × 720, STACK_MEDIA in the component; keep in sync).
+   overflow: clip (not hidden) keeps nested sticky elements working. */
+.scroll-stack {
+  position: relative;
+  width: 100%;
+}
+.scroll-stack__inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding-inline: 1.5%;
+}
+.scroll-stack__gap,
+.scroll-stack__end {
+  display: none;
+}
+.scroll-stack-card {
+  position: relative;
+  overflow: clip;
+  border-radius: 8px;
+  transform-origin: 50% 0;
+}
+.scroll-stack-card__shade {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--color-navy-950);
+  opacity: var(--scroll-stack-dim, 0);
+  pointer-events: none;
+  transition: opacity 260ms var(--ease-current);
+}
+@media (min-width: 64rem) and (min-height: 45rem) {
+  .scroll-stack__inner {
+    display: block;
+  }
+  .scroll-stack__slot {
+    position: sticky;
+    top: var(--stack-top);
+    margin-bottom: var(--stack-mb);
+  }
+  .scroll-stack__gap {
+    display: block;
+    height: var(--gap-h);
+    margin-top: var(--gap-mt);
+  }
+  .scroll-stack__end {
+    display: block;
+    height: var(--end-h, 0px);
+  }
+  .scroll-stack-card {
+    height: calc(100svh - var(--stack-card-gap, 104px));
+    box-shadow: 0 -18px 40px -22px rgb(9 35 87 / 0.45), 0 24px 48px -28px rgb(9 35 87 / 0.35);
+    will-change: transform;
+    transition: transform 260ms var(--ease-current), filter 260ms var(--ease-current);
+  }
+  .scroll-stack-card__box {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-stack-card,
+  .scroll-stack-card__shade {
+    transition: none;
+  }
+}
+
+/* ReflectiveCard (React Bits, adapted: src/components/bits/ReflectiveCard.tsx). A complete navy card on its own;
+   the WebGL metal fades in on top once its renderer has loaded (never required to read the card). */
+.reflective-card {
+  position: relative;
+  width: 100%;
+  perspective: 900px;
+  color: #fff;
+  touch-action: pan-y;
+}
+.reflective-card__body {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--rc-radius, 8px);
+  background: var(--color-navy-950);
+  box-shadow: 0 22px 44px -20px rgb(6 24 56 / 0.55), 0 6px 16px -8px rgb(6 24 56 / 0.4);
+  transform: rotateX(var(--rc-rotate-x, 0deg)) rotateY(var(--rc-rotate-y, 0deg));
+  isolation: isolate;
+  will-change: transform;
+}
+.reflective-card__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 500ms var(--ease-current);
+}
+.reflective-card__canvas.is-ready {
+  opacity: 1;
+}
+.reflective-card__content {
+  position: relative;
+  z-index: 1;
+}
+.reflective-card__rim {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.14);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reflective-card__canvas {
+    transition: none;
+  }
+}
+
+/* PillNav (React Bits, adapted: src/components/bits/PillNav.tsx). Brand surfaces: solid white capsules with navy
+   shadows (no glass, no gradients), navy labels, navy hover fill with a white label roll-over, red current-page dot. */
+.pill-nav {
+  --pn-surface: #ffffff;
+  --pn-edge: rgb(9 35 87 / 0.12);
+  --pn-rim: rgb(255 255 255 / 0.9);
+  --pn-shadow: 0 14px 34px -18px rgb(9 35 87 / 0.45), 0 4px 12px -8px rgb(9 35 87 / 0.25);
+  --pn-text: var(--color-navy-700);
+  --pn-strong: var(--color-navy-900);
+  --pn-pill: var(--color-navy-900);
+  --pn-pill-ink: #ffffff;
+  --pn-dot: var(--color-signal);
+  --pn-ring: rgb(9 35 87 / 0.55);
+  --pn-row-hover: var(--color-paper);
+  --pn-roll: calc(var(--pn-inner) / 2 + 0.7em);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pn-gap);
+  max-width: 100%;
+  font-size: var(--pn-font);
+  line-height: 1;
+  -webkit-tap-highlight-color: transparent;
+}
+.pill-nav[data-collapsed] {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+}
+.pill-nav__surface {
+  background: var(--pn-surface);
+  box-shadow: var(--pn-shadow);
+}
+.pill-nav__rim {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px var(--pn-edge), inset 0 1px 0 var(--pn-rim);
+  pointer-events: none;
+}
+.pill-nav__logo {
+  position: relative;
+  z-index: 2;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--pn-h);
+  height: var(--pn-h);
+  border-radius: 999px;
+}
+.pill-nav__logo-link {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  outline: none;
+}
+.pill-nav__logo-link:focus-visible,
+.pill-nav__toggle:focus-visible {
+  outline: 2px solid var(--pn-ring);
+  outline-offset: 2px;
+}
+.pill-nav__mark {
+  display: grid;
+  place-items: center;
+  width: var(--pn-mark);
+  height: var(--pn-mark);
+}
+.pill-nav__mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.pill-nav__bar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: var(--pn-h);
+  padding: var(--pn-pad);
+  border-radius: 999px;
+  box-sizing: border-box;
+}
+.pill-nav__track {
+  position: relative;
+  height: 100%;
+}
+.pill-nav__list {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pill-nav__slot {
+  display: flex;
+}
+.pill-nav__item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 0 var(--pn-x);
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--pn-text);
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  outline: none;
+  overflow: hidden;
+  isolation: isolate;
+  transition: color 0.25s ease;
+}
+.pill-nav__item--measure {
+  height: auto;
+}
+.pill-nav__slot[data-lit] .pill-nav__item,
+.pill-nav__item[aria-current],
+.pill-nav__item[aria-expanded="true"] {
+  color: var(--pn-strong);
+}
+.pill-nav__item:focus-visible,
+.pill-nav__row:focus-visible {
+  outline: 2px solid var(--pn-ring);
+  outline-offset: -2px;
+}
+.pill-nav__face,
+.pill-nav__face-alt {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  transition: transform 0.36s var(--ease-current);
+}
+.pill-nav__face-alt {
+  position: absolute;
+  inset: 0;
+  justify-content: center;
+  color: var(--pn-pill-ink);
+  transform: translateY(var(--pn-roll));
+}
+.pill-nav__slot[data-hover] .pill-nav__face {
+  transform: translateY(calc(var(--pn-roll) * -1));
+  transition-duration: 0.5s;
+}
+.pill-nav__slot[data-hover] .pill-nav__face-alt {
+  transform: translateY(0);
+  transition-duration: 0.5s;
+}
+.pill-nav__chevron {
+  width: 0.8em;
+  height: 0.8em;
+  flex: none;
+  transition: rotate 0.3s var(--ease-current);
+}
+.pill-nav__item[aria-expanded="true"] .pill-nav__chevron {
+  rotate: 180deg;
+}
+.pill-nav__fill {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  z-index: -1;
+  width: var(--pn-fill, 200%);
+  height: var(--pn-fill, 200%);
+  margin: calc(var(--pn-fill, 200%) / -2) 0 0 calc(var(--pn-fill, 200%) / -2);
+  border-radius: 50%;
+  background: var(--pn-pill);
+  transform: scale(0);
+  transition: transform 0.36s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+}
+.pill-nav__slot[data-hover] .pill-nav__fill {
+  transform: scale(1);
+  transition: transform 0.55s var(--ease-current);
+}
+.pill-nav__dot {
+  position: absolute;
+  bottom: calc((var(--pn-inner) - var(--pn-font)) / 4 - 2px);
+  left: 0;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 999px;
+  background: var(--pn-dot);
+  opacity: 0;
+  pointer-events: none;
+  transition: background-color 0.3s ease;
+  will-change: transform, opacity;
+}
+.pill-nav[data-dot-lit] .pill-nav__dot {
+  background: var(--pn-pill-ink);
+}
+.pill-nav__toggle {
+  position: relative;
+  z-index: 3;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--pn-h);
+  height: var(--pn-h);
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  color: var(--pn-strong);
+  cursor: pointer;
+  outline: none;
+}
+.pill-nav__burger {
+  position: relative;
+  width: 18px;
+  height: 11px;
+}
+.pill-nav__line {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 1.75px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform 0.45s var(--ease-current), top 0.45s var(--ease-current);
+}
+.pill-nav__line--top {
+  top: 1.5px;
+}
+.pill-nav__line--bottom {
+  top: 7.5px;
+}
+.pill-nav[data-open] .pill-nav__line--top {
+  top: 4.5px;
+  transform: rotate(45deg);
+}
+.pill-nav[data-open] .pill-nav__line--bottom {
+  top: 4.5px;
+  transform: rotate(-45deg);
+}
+.pill-nav__panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 1;
+  max-height: calc(100svh - 24px);
+  overflow-y: auto;
+  padding: calc(var(--pn-h) + 10px) 6px 6px;
+  border-radius: 20px;
+  box-sizing: border-box;
+}
+.pill-nav__menu,
+.pill-nav__sub {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pill-nav__sub {
+  margin: 0 0 4px 18px;
+  padding-left: 8px;
+  border-left: 1px solid var(--color-navy-200);
+}
+.pill-nav__row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 14px;
+  box-sizing: border-box;
+  color: var(--pn-strong);
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: none;
+  outline: none;
+  transition: background-color 0.2s ease;
+}
+.pill-nav__row--label {
+  color: var(--color-navy-600);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pill-nav__row--sub {
+  min-height: 40px;
+  font-size: 15px;
+  color: var(--color-navy-700);
+}
+.pill-nav__row:hover {
+  background: var(--pn-row-hover);
+}
+.pill-nav__row[aria-current] {
+  background: var(--pn-pill);
+  color: var(--pn-pill-ink);
+}
+.pill-nav__extras {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-navy-100);
+}
+.pill-nav__measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pill-nav__face,
+  .pill-nav__face-alt,
+  .pill-nav__fill,
+  .pill-nav__line,
+  .pill-nav__item,
+  .pill-nav__row,
+  .pill-nav__chevron {
+    transition: none;
+  }
+}
+
+/* NavCards (the card menu from CardNav, adapted: src/components/bits/NavCards.tsx). Brand tiles, no glass/gradients. */
+.nav-cards {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  width: min(100% - 2rem, 920px);
+  height: 0;
+  translate: -50% 0;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 24px 48px -22px rgb(9 35 87 / 0.45), 0 6px 16px -10px rgb(9 35 87 / 0.25), inset 0 0 0 1px rgb(9 35 87 / 0.1);
+  visibility: hidden;
+}
+.nav-cards[data-shown] {
+  visibility: visible;
+}
+.nav-cards__content {
+  padding: 8px;
+}
+.nav-cards__cards {
+  display: flex;
+  gap: 8px;
+}
+.nav-cards__card {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  min-height: 188px;
+  padding: 18px 18px 16px;
+  border-radius: 14px;
+  background: var(--color-paper);
+  box-shadow: inset 0 0 0 1px rgb(9 35 87 / 0.08);
+  color: var(--color-navy-900);
+  transform-origin: 50% 0;
+  will-change: transform, opacity;
+}
+.nav-cards__card[data-tinted] {
+  background: var(--color-navy-950);
+  box-shadow: none;
+  color: #ffffff;
+}
+.nav-cards__head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.nav-cards__label {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+.nav-cards__description {
+  margin: 0;
+  color: var(--color-navy-600);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.nav-cards__card[data-tinted] .nav-cards__description {
+  color: var(--color-navy-200);
+}
+.nav-cards__links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: auto 0 0;
+  padding: 0;
+  list-style: none;
+}
+.nav-cards__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  border-radius: 6px;
+  color: var(--color-signal-ink);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  outline: none;
+}
+.nav-cards__card[data-tinted] .nav-cards__link {
+  color: #ffffff;
+}
+.nav-cards__link:hover {
+  color: var(--color-signal-ink-hover);
+}
+.nav-cards__card[data-tinted] .nav-cards__link:hover {
+  color: var(--color-signal);
+}
+.nav-cards__link:focus-visible {
+  outline: 2px solid rgb(9 35 87 / 0.55);
+  outline-offset: 2px;
+}
+.nav-cards__arrow {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  overflow: hidden;
+}
+.nav-cards__arrow-icon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.45s var(--ease-current);
+}
+.nav-cards__arrow-icon--in {
+  transform: translate(-110%, 110%);
+}
+.nav-cards__link:hover .nav-cards__arrow-icon--out,
+.nav-cards__link:focus-visible .nav-cards__arrow-icon--out {
+  transform: translate(110%, -110%);
+}
+.nav-cards__link:hover .nav-cards__arrow-icon--in,
+.nav-cards__link:focus-visible .nav-cards__arrow-icon--in {
+  transform: translate(0, 0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-cards__arrow-icon {
+    transition: none;
+  }
+}

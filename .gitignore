@@ -1,0 +1,38 @@
+# Internal-only folders: kept locally, never pushed (owner decision, 2026-11-25)
+/docs/
+/art-direction/
+/brand-source/
+
+# Org documents (e.g. "Project Setup and Delivery Guide.pdf")
+*.pdf
+
+# Unused live-site screenshot (internal reference, not a site asset)
+/public/screencapture-*.png
+
+# Secrets: only .env.example is committed
+.env
+.env*.local
+.env.production
+!.env.example
+
+# Build & deps
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Tests
+playwright-report/
+test-results/
+blob-report/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+
+# Next/Vercel extras
+/coverage
+*.pem
+.vercel
+npm-debug.log*
