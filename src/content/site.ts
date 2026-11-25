@@ -8,16 +8,23 @@ export const site = {
   // Home slider, verbatim
   positioning:
     "Maplesgate is a clean-tech utility company that uses solar energy to generate clean, safe, cost effective and sustainable electricity in urban and rural areas.",
-  phone: "+234 806 153 6515",
-  phoneHref: "tel:+2348061536515",
-  whatsappHref: "https://wa.me/2348061536515", // CONFIRM: number is on WhatsApp
-  address: "Suite B, 2nd Floor, Ogun House, Central Business District, Abuja.",
-  // Ogun House pin supplied by the owner (Google Maps, 2026-11-23). embedSrc is the direct /maps/embed URL for that
-  // place ID: the short `?q=…&output=embed` form 301-redirects with X-Frame-Options: SAMEORIGIN and shows blank.
+  // Contact details supplied by the owner (2026-11-25): Lagos head office replaces the old Abuja address, and three
+  // phone lines. `phone` is the main number for single call buttons; `phones` lists all three where there's room.
+  phone: "0802 240 0397",
+  phoneHref: "tel:+2348022400397",
+  phones: [
+    { label: "0802 240 0397", href: "tel:+2348022400397" },
+    { label: "0806 153 6515", href: "tel:+2348061536515" },
+    { label: "0811 295 8505", href: "tel:+2348112958505" },
+  ],
+  whatsappHref: "https://wa.me/2348061536515", // stays on 0806 153 6515 (owner, 2026-11-25). CONFIRM: number is on WhatsApp
+  officeLabel: "Head Office",
+  address: "1, Muri Okunola Street, Off Ligali Ayorinde Street, Victoria Island, Lagos.",
+  // embedSrc is Google's direct /maps/embed URL (no redirect, so no X-Frame-Options block); it resolves to
+  // "Prime Complex, 1 Muri Okunola St, Victoria Island" (6.4318, 3.4358). href opens directions in Google Maps.
   map: {
-    embedSrc:
-      "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d985!2d7.4968925!3d9.0520032!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x104e0be38011ccdf%3A0x558ec061256ae33e!2sOgun%20House!5e0!3m2!1sen!2sng!4v1763856000000!5m2!1sen!2sng",
-    href: "https://www.google.com/maps/place/Ogun+House/@9.0520032,7.4943176,17z/data=!4m6!3m5!1s0x104e0be38011ccdf:0x558ec061256ae33e!8m2!3d9.0520032!4d7.4968925!16s%2Fg%2F11syz3vwdb",
+    embedSrc: "https://www.google.com/maps/embed?origin=mfe&pb=!1m3!2m1!1s1+Muri+Okunola+Street,+Victoria+Island,+Lagos!6i17",
+    href: "https://www.google.com/maps/search/?api=1&query=1+Muri+Okunola+Street%2C+Victoria+Island%2C+Lagos",
   },
   hours: "Monday – Friday: 9.00am – 5pm", // footer, verbatim. CONFIRM: header says Mon–Sat 9AM–6PM
 } as const;
@@ -53,7 +60,7 @@ export const shopLink = { label: "Shop", href: "/shop" } as const;
 // Top bar, verbatim (CONFIRM: footer says Mon–Fri 9am–5pm)
 export const topbar = {
   hours: "Mon - Sat 9AM - 6PM",
-  phone: "(+234)8061536515",
+  phone: "0802 240 0397", // owner, 2026-11-25 (was the live site's (+234)8061536515)
   // The live site links to the bare social homepages (facebook.com etc.): no real accounts. CONFIRM handles.
   social: [] as { label: string; href: string }[],
 };

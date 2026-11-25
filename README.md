@@ -4,7 +4,7 @@ Source code for the new website of **Maplesgate Nigeria Limited** ([maplesgateni
 
 ## About Maplesgate
 
-Maplesgate is a clean-tech utility company based in Abuja. It uses solar energy to generate clean, safe, cost-effective and sustainable electricity in urban and rural areas, for homes, businesses and communities across Nigeria.
+Maplesgate is a clean-tech utility company with its head office in Lagos. It uses solar energy to generate clean, safe, cost-effective and sustainable electricity in urban and rural areas, for homes, businesses and communities across Nigeria.
 
 > **Mission:** Empowering Nigerians with Clean Energy Solutions.
 > **Vision:** Leading the Way in Sustainable Energy for Nigeria.
@@ -23,8 +23,8 @@ Maplesgate is a clean-tech utility company based in Abuja. It uses solar energy 
 - **Agricultural Equipment:** tractors and farm implements.
 
 ### Contact
-- **Office:** Suite B, 2nd Floor, Ogun House, Central Business District, Abuja
-- **Phone:** +234 806 153 6515
+- **Head Office:** 1, Muri Okunola Street, Off Ligali Ayorinde Street, Victoria Island, Lagos
+- **Phone:** 0802 240 0397 · 0806 153 6515 · 0811 295 8505
 
 ## The website
 

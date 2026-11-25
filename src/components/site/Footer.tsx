@@ -37,7 +37,10 @@ export function Footer() {
           <ul className="mt-8 space-y-4 text-[15px]">
             <li className="flex gap-3">
               <IconPin className="mt-0.5 size-5 shrink-0 text-signal" />
-              <span>{site.address}</span>
+              <span>
+                <span className="block font-bold text-white">{site.officeLabel}</span>
+                {site.address}
+              </span>
             </li>
             <li className="flex gap-3">
               <IconClock className="mt-0.5 size-5 shrink-0 text-signal" />
@@ -45,9 +48,13 @@ export function Footer() {
             </li>
             <li className="flex gap-3">
               <IconPhone className="mt-0.5 size-5 shrink-0 text-signal" />
-              <a href={site.phoneHref} className="hover:text-white">
-                {site.phone}
-              </a>
+              <span className="flex flex-col gap-1 tabular-nums">
+                {site.phones.map((p) => (
+                  <a key={p.href} href={p.href} className="hover:text-white">
+                    {p.label}
+                  </a>
+                ))}
+              </span>
             </li>
           </ul>
         </div>

@@ -118,15 +118,18 @@ export default function ContactPage() {
                 <span className="flex size-12 items-center justify-center rounded-full border-[1.5px] border-navy-900 text-signal-ink">
                   <IconPin className="size-6" />
                 </span>
-                <h2 className="mt-6 text-[20px] font-bold text-navy-900">Ogun House, Abuja</h2>
-                <p className="mt-2 text-[16px] leading-relaxed text-navy-700">{site.address}</p>
-                <a
-                  href={site.phoneHref}
-                  className="mt-6 inline-flex items-center gap-3 text-[16px] font-medium text-navy-900 hover:text-signal-ink"
-                >
-                  <IconPhone className="size-5" />
-                  {site.phone}
-                </a>
+                <h2 className="mt-6 text-[20px] font-bold text-signal-ink">{site.officeLabel}</h2>
+                <p className="mt-2 text-[17px] leading-relaxed text-navy-900">{site.address}</p>
+                <ul className="mt-6 space-y-2" aria-label="Phone numbers">
+                  {site.phones.map((p) => (
+                    <li key={p.href}>
+                      <a href={p.href} className="inline-flex items-center gap-3 text-[16px] font-medium tabular-nums text-navy-900 hover:text-signal-ink">
+                        <IconPhone className="size-5 text-signal-ink" />
+                        {p.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
                 <a
                   href={site.map.href}
                   target="_blank"
