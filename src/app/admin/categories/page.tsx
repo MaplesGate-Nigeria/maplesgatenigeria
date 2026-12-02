@@ -1,0 +1,81 @@
+// Categories: the one way products are grouped (owner, 2026-12-02). The shop lists them in Position order.
+import type { Metadata } from "next";
+import { deleteCategory } from "@/app/admin/actions";
+import { CategoryForm } from "@/components/admin/CategoryForm";
+import { ConfirmSubmit } from "@/components/admin/ConfirmSubmit";
+import { eyebrow, Flash, PageHeader, Panel } from "@/components/admin/ui";
+import { requireStaff } from "@/lib/auth/dal";
+import { CATALOG_ROLES } from "@/lib/auth/roles";
+import { mapCategory } from "@/lib/shop/schema";
+
+export const metadata: Metadata = { title: "Categories" };
+
+// Reads the staff session on every request; navigations here may block on the server (see admin/layout.tsx).
+export const instant = false;
+
+export default async function CategoriesPage({ searchParams }: PageProps<"/admin/categories">) {
+  const { supabase } = await requireStaff(CATALOG_ROLES);
+  const { deleted } = await searchParams;
+  const [{ data }, { data: used }] = await Promise.all([
+    supabase.from("product_categories").select("*").order("sort_order").order("name"),
+    supabase.from("products").select("category_id").not("category_id", "is", null),
+  ]);
+  const categories = (data ?? []).map(mapCategory);
+  const counts = new Map<string, number>();
+  for (const r of used ?? []) counts.set(r.category_id as string, (counts.get(r.category_id as string) ?? 0) + 1);
+
+  return (
+    <>
+      <PageHeader title="Categories" lede="How products are grouped on the shop, e.g. Solar, Power Generating Sets. Every product belongs to one." />
+      {deleted && <Flash>Category deleted. Its products need a new category before their next save.</Flash>}
+
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <Panel flush title={`${categories.length} categor${categories.length === 1 ? "y" : "ies"}`} description="In the order the shop shows them. Open one to rename, reorder or delete it.">
+          {categories.length === 0 ? (
+            <p className="px-4 pb-4 text-[14px] text-navy-600 md:px-5">No categories yet. Add the first one to start adding products.</p>
+          ) : (
+            <ul className="divide-y divide-navy-100 border-t border-navy-100">
+              {categories.map((c) => {
+                const n = counts.get(c.id) ?? 0;
+                return (
+                  <li key={c.id} className="px-4 py-3 md:px-5">
+                    <details className="group">
+                      <summary className="flex cursor-pointer list-none items-center justify-between gap-4">
+                        <span className="flex min-w-0 items-center gap-3">
+                          <span className={`${eyebrow} w-10 shrink-0 tabular-nums`}>{c.sortOrder}</span>
+                          <span className="min-w-0">
+                            <span className="block truncate text-[14px] font-semibold text-navy-900">{c.name}</span>
+                            <span className="block truncate font-mono text-[12px] text-navy-500">
+                              {c.slug} · {n} product{n === 1 ? "" : "s"}
+                            </span>
+                          </span>
+                        </span>
+                        <span className="text-[13px] font-semibold text-navy-800 underline decoration-navy-300 underline-offset-4 group-open:hidden">Edit</span>
+                        <span className="hidden text-[13px] font-semibold text-navy-600 group-open:inline">Close</span>
+                      </summary>
+                      <div className="mt-4 rounded-lg bg-navy-50 p-4">
+                        <CategoryForm category={c} />
+                        <form action={deleteCategory} className="mt-4">
+                          <input type="hidden" name="id" value={c.id} />
+                          <ConfirmSubmit
+                            message={n ? `Delete “${c.name}”? Its ${n} product${n === 1 ? "" : "s"} will show under “Other products” until moved.` : `Delete “${c.name}”?`}
+                            className="text-[13px] font-semibold text-signal-ink underline-offset-4 hover:underline"
+                          >
+                            Delete category
+                          </ConfirmSubmit>
+                        </form>
+                      </div>
+                    </details>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Panel>
+        <Panel title="Add a category" description="(A group of products on the shop page, e.g. Diesel generators.)" className="xl:sticky xl:top-20">
+          <CategoryForm />
+        </Panel>
+      </div>
+    </>
+  );
+}

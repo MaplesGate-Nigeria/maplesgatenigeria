@@ -1,9 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Suspense } from "react";
 import localFont from "next/font/local";
-import { Footer } from "@/components/site/Footer";
-import { Header } from "@/components/site/Header";
-import { MotionGovernor } from "@/components/site/MotionGovernor";
 import "./globals.css";
 
 // Self-hosted (SIL OFL): builds never depend on reaching Google Fonts, and no third-party request at runtime.
@@ -37,24 +33,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-NG" className={`${chivo.variable} ${chivoMono.variable} antialiased`}>
-      <body className="flex min-h-dvh flex-col">
-        <a
-          href="#main"
-          className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-20 focus-visible:top-4 focus-visible:z-[60] focus-visible:bg-signal-ink focus-visible:px-4 focus-visible:py-3 focus-visible:font-bold focus-visible:text-white"
-        >
-          Skip to content
-        </a>
-        <Header />
-        <main id="main" className="flex-1">
-          {children}
-        </main>
-        <Footer />
-        {/* pauses off-screen looping animations (big win on phones); Suspense because it reads the pathname */}
-        <Suspense fallback={null}>
-          <MotionGovernor />
-        </Suspense>
-      </body>
+    <html lang="en-NG" data-scroll-behavior="smooth" className={`${chivo.variable} ${chivoMono.variable} antialiased`}>
+      {/* Shells live one level down: app/(site)/layout.tsx for the public site, app/(auth)/layout.tsx for sign-in */}
+      <body className="flex min-h-dvh flex-col">{children}</body>
     </html>
   );
 }

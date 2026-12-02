@@ -30,12 +30,20 @@ Rebuild of maplesgatenigeria.com (WordPress) as a Next.js site with its own CMS,
 - **Local only, never committed:** `docs/`, `art-direction/`, `brand-source/`, any `*.pdf` (e.g. the Project Setup and Delivery Guide), `public/screencapture-*.png`, and `.env*.local`. These are all in `.gitignore`; never force-add them (`git add -f`).
 
 ## Repo map (filled in as the build progresses)
-- `src/app/(site)/`: every public page. Its `template.tsx` plays the MAPLESGATE loader (`PageLoader`, the site's only loader) on every full load and page change. **Build `/admin` outside `(site)`** so the admin never shows the loader.
-- `docs/`: plan, setup, decisions, content gaps, checklists, handover (local only, not in git)
+- `src/app/(site)/`: every public page. Its `layout.tsx` holds the public header and footer, and its `template.tsx` plays the MAPLESGATE loader (`PageLoader`, the site's only loader) on every full load and page change. **Build `/admin` outside `(site)`** so the admin never shows the public shell or the loader.
+- `src/app/(auth)/`: staff sign-in steps on Supabase Auth: `/login`, `/forgot-password`, `/update-password`, `/mfa/setup`, `/mfa/verify`, `/suspended` (actions in `actions.ts`). Email links return through `src/app/auth/callback` (PKCE) and `src/app/auth/confirm` (token hash).
+- `src/app/admin/`: the in-house admin (outside `(site)`), Shopify-style UI kit in `components/admin/ui.tsx`. Home (catalogue analytics, `lib/shop/insights.ts`), products, categories (the only product grouping), shop settings, users (`admin/users/`, admins only; directory via the service-role RPC `admin_staff_directory`). Mutations in `admin/actions.ts` and `admin/users/actions.ts`, uploads in `admin/api/upload`. Every page/action/handler calls the DAL (`src/lib/auth/dal.ts`); `src/proxy.ts` is only a fast pre-check. Each admin page sets `instant = false`.
+- **Roles** (`src/lib/auth/roles.ts`): `admin` and `editor` only (staff, `/admin`, invite-only, TOTP required). The role lives on `profiles.role` (what RLS and the DAL read) and is mirrored from `app_metadata.role` by a trigger. The guide's business/customer/user types are left out for the present setup; a customer role returns with checkout. Don't add roles without the owner. RLS writes need role + `aal2` + an active profile.
+- Email: `src/lib/email/send.ts` (Resend REST) and branded templates in `src/lib/email/`. Needs the sending domain verified in Resend.
+- `supabase/migrations/`: SQL migrations, applied in filename order. Never edit one that has run; add a new file.
+- Shop data: `src/lib/shop/schema.ts` (zod + types), `src/lib/shop/queries.ts` (cached public reads, tag `products` / `shop-settings`). Media in R2 via `src/lib/r2.ts`; URLs from `mediaUrl()` (falls back to the `/media/<key>` route while the media domain isn't connected).
+- `docs/`: plan, setup, decisions, content gaps, checklists, handover, and `docs/prd-docs/` (production-readiness checklist) (local only, not in git)
 - `art-direction/`: internal references and concepts (local only, never shipped)
 - `brand-source/`: original logo files pulled from the live site (local only)
 
 ## Commands
 - `npm run dev`: local preview (Next 16.4 + Turbopack). Read `node_modules/next/dist/docs/` before using unfamiliar Next APIs (see `AGENTS.md`).
 - `npx tsc --noEmit` and `npm run lint`: must both be clean before any commit.
-- Current state: a front-end-only preview built against `src/content/site.ts` (verbatim live-site copy). The CMS, Supabase, R2 and auth are not built or wired yet.
+- `npm run staff:invite -- <email> <admin|editor>`: creates/updates a staff account and prints a one-time set-password link (no email sent). Reads `.env`.
+- Current state (2026-12-02): public pages built against `src/content/site.ts` (verbatim live-site copy). Supabase Auth (staff + TOTP), the admin (dashboard, shop module, users module) and the `/shop` catalogue are wired to the dev Supabase project and R2. Blog, forms/leads, bookings and checkout are not built yet.
+- Dev gotcha: the Tailwind Turbopack loader caches `@theme`. After adding theme tokens, make a real content edit to `globals.css` (a `touch` isn't enough) or restart `npm run dev`.
