@@ -217,7 +217,10 @@ export function QuoteRequest({ product }: { product: { slug: string; name: strin
                   {pending ? "Sending…" : "Send quote request"}
                   {!pending && <IconArrow className="size-5" />}
                 </button>
-                <p className="text-[13px] text-navy-600">We only use these details to reply to you.</p>
+                <p className="text-[13px] text-navy-600">
+                  We only use these details to reply to you. See our{" "}
+                  <a href="/privacy" target="_blank" className="font-semibold text-signal-ink underline underline-offset-4">Privacy Policy</a>.
+                </p>
               </div>
             </form>
           )}

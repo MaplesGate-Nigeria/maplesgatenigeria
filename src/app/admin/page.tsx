@@ -1,13 +1,14 @@
 // Admin home, Shopify-style analytics (owner direction 2026-12-02: "shopify texture and dashboard ui + analytics
 // grade"). Real catalogue data only: KPI strip with period change and a sparkline, weekly activity chart with a
-// range picker, a to-do list, catalogue mix and availability. Sales, visits and leads are named as "not connected"
-// rather than faked; they join as checkout, analytics and forms are built.
+// range picker, a to-do list, catalogue mix and availability, plus new enquiries and the last 7 days of site visits
+// (built-in analytics). Orders and revenue are left out: the site takes quote requests, not payments.
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { ActivityChart } from "@/components/admin/ActivityChart";
 import { IconAlert, IconCheck, IconChevron, IconExternal } from "@/components/admin/icons";
-import { AddButton, Badge, dateFmt, dateTimeFmt, eyebrow, Flash, PageHeader, Panel, smallButton, StatusPill, textLink } from "@/components/admin/ui";
+import { AddButton, Badge, dateFmt, dateTimeFmt, Flash, PageHeader, Panel, smallButton, StatusPill, textLink } from "@/components/admin/ui";
+import { change, getAnalytics } from "@/lib/analytics/report";
 import { ENQUIRY_COLUMNS, mapEnquiry } from "@/lib/enquiries/schema";
 import { requireStaff } from "@/lib/auth/dal";
 import { mediaUrl } from "@/lib/media";
@@ -42,11 +43,12 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
   const range: RangeKey = typeof sp.range === "string" && sp.range in RANGES ? (sp.range as RangeKey) : "12w";
   const now = requestTime();
 
-  const [{ data, error }, settings, { data: catRows }, { data: enquiryRows, count: newEnquiries }] = await Promise.all([
+  const [{ data, error }, settings, { data: catRows }, { data: enquiryRows, count: newEnquiries }, { report: visits }] = await Promise.all([
     supabase.from("products").select(INSIGHT_COLUMNS).order("updated_at", { ascending: false }).limit(2000),
     supabase.from("shop_settings").select("shop_mode").maybeSingle(),
     supabase.from("product_categories").select("*").order("sort_order").order("name"),
     supabase.from("enquiries").select(ENQUIRY_COLUMNS, { count: "exact" }).eq("status", "new").order("created_at", { ascending: false }).limit(5),
+    getAnalytics(supabase, 7),
   ]);
   const latestEnquiries = (enquiryRows ?? []).map(mapEnquiry);
   const categories = (catRows ?? []).map(mapCategory);
@@ -284,18 +286,23 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
             </ul>
           </Panel>
 
-          <Panel title="More reports" description="These appear once the module that collects the data is built. Nothing here is estimated.">
-            <ul className="divide-y divide-navy-100 text-[13px]">
-              {[
-                ["Orders and revenue", "with online checkout"],
-                ["Store visits", "with website analytics"],
-              ].map(([name, when]) => (
-                <li key={name} className="flex items-center justify-between gap-3 py-2">
-                  <span className="font-semibold text-navy-800">{name}</span>
-                  <span className={eyebrow}>{when}</span>
-                </li>
-              ))}
-            </ul>
+          <Panel title="Site visits" description="Last 7 days, counted by the site itself (no cookies)." action={<Link href="/admin/analytics" className={`${textLink} text-[13px]`}>Analytics</Link>}>
+            {visits ? (
+              <dl className="grid grid-cols-2 gap-4">
+                {[
+                  ["Visits", visits.visits, visits.prev.visits],
+                  ["Product views", visits.productViews, visits.prev.productViews],
+                ].map(([name, now, before]) => (
+                  <div key={name as string}>
+                    <dt className="text-[13px] text-navy-700">{name}</dt>
+                    <dd className="mt-1 text-[24px] font-black leading-none tabular-nums text-ink">{now}</dd>
+                    <dd className="mt-1 text-[12px] leading-snug text-navy-600">{change(now as number, before as number, "7 days")}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="text-[14px] text-navy-700">Couldn&apos;t load visits. Open Analytics to try again.</p>
+            )}
           </Panel>
         </div>
       </div>

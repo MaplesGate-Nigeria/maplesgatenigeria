@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { indexable } from "@/lib/seo";
+import { siteUrl } from "@/lib/site-url";
 import "./globals.css";
 
 // Self-hosted (SIL OFL): builds never depend on reaching Google Fonts, and no third-party request at runtime.
@@ -18,13 +20,15 @@ const chivoMono = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl("/")),
   title: {
     default: "Maplesgate Nigeria | Clean solar power for homes, businesses & communities",
     template: "%s | Maplesgate Nigeria",
   },
   description:
     "Maplesgate is a clean-tech utility company using solar energy to generate clean, safe, cost-effective and sustainable electricity across Nigeria.",
-  robots: { index: false, follow: false }, // preview build: no indexing until launch
+  // Closed to search engines until launch: SITE_INDEXING=on opens it (same switch as /robots.txt, src/lib/seo.ts).
+  robots: indexable ? { index: true, follow: true } : { index: false, follow: false },
 };
 
 export const viewport: Viewport = {

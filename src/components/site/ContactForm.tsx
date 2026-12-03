@@ -4,6 +4,7 @@
 // concept (labels kept for screen readers). Sends to the submitContact server action (src/app/(site)/actions.ts):
 // stored as an enquiry in the admin, every admin is emailed (owner, 2026-12-03). Protected by a honeypot field,
 // Cloudflare Turnstile and rate limiting. Browser validation first, then the server's field errors.
+import Link from "next/link";
 import { useActionState, useRef, useState, useTransition, type FormEvent } from "react";
 import { submitContact } from "@/app/(site)/actions";
 import { Turnstile } from "@/components/site/Turnstile";
@@ -112,6 +113,10 @@ export function ContactForm() {
           >
             {pending ? "Sending…" : f.submit}
           </button>
+          <p className="text-[13px] text-navy-200">
+            We use these details to reply to you. See our{" "}
+            <Link href="/privacy" className="font-semibold text-white underline underline-offset-4 hover:text-signal">Privacy Policy</Link>.
+          </p>
         </form>
       )}
     </div>
