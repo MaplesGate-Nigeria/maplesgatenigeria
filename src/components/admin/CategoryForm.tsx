@@ -3,9 +3,13 @@
 import { useActionState, useId, useState, useTransition, type FormEvent } from "react";
 import { saveCategory, type ActionState } from "@/app/admin/actions";
 import { slugify, type Category } from "@/lib/shop/schema";
-import { FieldError, hint, inkButton, input, label } from "./ui";
+import { FieldError, hint, inkButton, input, label, select } from "./ui";
 
-export function CategoryForm({ category }: { category?: Category }) {
+/**
+ * Add or edit a category. `parents` are the top-level categories it can sit under (one level of nesting only);
+ * a category that already has subcategories must stay top-level, so its parent picker is locked.
+ */
+export function CategoryForm({ category, parents, hasChildren = false }: { category?: Category; parents: Category[]; hasChildren?: boolean }) {
   const [state, action] = useActionState<ActionState, FormData>(saveCategory, null);
   const [pending, start] = useTransition();
   const [name, setName] = useState(category?.name ?? "");
@@ -77,6 +81,31 @@ export function CategoryForm({ category }: { category?: Category }) {
         <FieldError id={`${id}-slug-err`} message={fe.slug} />
       </div>
       <div>
+        <label htmlFor={`${id}-parent`} className={label}>Parent category</label>
+        <select
+          id={`${id}-parent`}
+          name="parentId"
+          defaultValue={category?.parentId ?? ""}
+          disabled={hasChildren}
+          className={`${select} disabled:cursor-not-allowed disabled:opacity-60`}
+        >
+          <option value="">(none: top-level)</option>
+          {parents
+            .filter((p) => p.id !== category?.id)
+            .map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+        </select>
+        <p className={hint}>
+          {hasChildren
+            ? "(This category has subcategories, so it stays top-level.)"
+            : "(Put it under a main category, e.g. Lifting Equipment under Equipment & Machinery.)"}
+        </p>
+        <FieldError id={`${id}-parent-err`} message={fe.parentId} />
+      </div>
+      <div>
         <label htmlFor={`${id}-order`} className={label}>Position</label>
         <input
           id={`${id}-order`}
@@ -90,7 +119,7 @@ export function CategoryForm({ category }: { category?: Category }) {
           placeholder="(lower shows first, e.g. 10)"
           className={`${input} tabular-nums`}
         />
-        <p className={hint}>(Order of the category on the shop page and in menus. Leave blank for 0.)</p>
+        <p className={hint}>(Order on the shop page, among its siblings. Leave blank for 0.)</p>
         <FieldError id={`${id}-order-err`} message={fe.sortOrder} />
       </div>
       <div>

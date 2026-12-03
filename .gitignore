@@ -3,8 +3,9 @@
 /art-direction/
 /brand-source/
 
-# Org documents (e.g. "Project Setup and Delivery Guide.pdf")
+# Org documents (e.g. "Project Setup and Delivery Guide.pdf") and text pulled from them
 *.pdf
+/maplesgate profile.txt
 
 # Unused live-site screenshot (internal reference, not a site asset)
 /public/screencapture-*.png

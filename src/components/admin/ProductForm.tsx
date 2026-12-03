@@ -7,8 +7,11 @@
 import Image from "next/image";
 import { useActionState, useId, useState, useTransition, type FormEvent } from "react";
 import { saveProduct, type ActionState } from "@/app/admin/actions";
+import { artKeyFor, IllustrationTag, ProductArt } from "@/components/shop/art";
 import { mediaUrl } from "@/lib/media";
 import {
+  categoryRef,
+  categoryTree,
   slugify,
   STATUSES,
   STOCK,
@@ -42,6 +45,7 @@ export function ProductForm({ product, categories }: Props) {
   const [summary, setSummary] = useState(product?.summary ?? "");
   const [uploading, setUploading] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const tree = categoryTree(categories);
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -169,7 +173,19 @@ export function ProductForm({ product, categories }: Props) {
           </div>
         </Panel>
 
-        <Panel title="Photos" description="(JPEG, PNG, WebP or AVIF, up to 12. Large photos are resized before upload. The first photo is the cover; at least one is needed to publish.)">
+        <Panel title="Photos" description="(Optional. JPEG, PNG, WebP or AVIF, up to 12. Large photos are resized before upload. The first photo is the cover. Without photos, the shop shows the category's illustration, labelled as one.)">
+          {images.length === 0 && (
+            <div className="mb-5 flex flex-wrap items-center gap-4 rounded-lg bg-navy-50 p-3">
+              <div className="relative aspect-4/3 w-40 shrink-0 overflow-hidden rounded-md bg-paper shadow-[inset_0_0_0_1px_var(--color-navy-100)]">
+                <ProductArt artKey={artKeyFor(categoryRef(categoryId || null, categories))} decorative className="absolute inset-0 size-full p-2" />
+                <IllustrationTag className="bottom-1 left-1" />
+              </div>
+              <p className="min-w-0 flex-1 text-[13px] leading-relaxed text-navy-700">
+                {categoryId ? "Shown on the shop until you add photos." : "Choose a category to see the illustration the shop will show until you add photos."}
+                <span className="block text-navy-600">(Many photos at once for many products? Use Products → Import photos.)</span>
+              </p>
+            </div>
+          )}
           {images.length > 0 && (
             <ul className="mb-5 divide-y divide-navy-100 border-y border-navy-100">
               {images.map((img, i) => (
@@ -189,7 +205,7 @@ export function ProductForm({ product, categories }: Props) {
                       placeholder="(what the photo shows, for screen readers, e.g. Generator with its canopy open)"
                       className={input}
                     />
-                    <p className={hint}>({img.width} × {img.height}px)</p>
+                    <p className={hint}>({img.width} × {img.height}px{img.credit ? ` · Source: ${img.credit}` : ""})</p>
                   </div>
                   <div className="flex gap-2 sm:flex-col">
                     <button type="button" disabled={i === 0} onClick={() => setImages((p) => move(p, i, i - 1))} className={smallButton} aria-label={`Move photo ${i + 1} up`}>Up</button>
@@ -333,10 +349,19 @@ export function ProductForm({ product, categories }: Props) {
                 {...err("categoryId")}
               >
                 <option value="" disabled>(choose where it sits in the shop)</option>
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {tree.map((t) =>
+                  t.children.length ? (
+                    <optgroup key={t.id} label={t.name}>
+                      <option value={t.id}>{t.name} (general)</option>
+                      {t.children.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </optgroup>
+                  ) : (
+                    <option key={t.id} value={t.id}>{t.name}</option>
+                  ),
+                )}
               </select>
               <p className={hint}>
-                {categories.length ? "(The shop groups products by category. Manage the list under Categories.)" : "(No categories yet. Add one under Categories first.)"}
+                {categories.length ? "(Pick the most specific group, e.g. Lifting Equipment rather than Equipment & Machinery. Manage the list under Categories.)" : "(No categories yet. Add one under Categories first.)"}
               </p>
               <FieldError id={`${id}-categoryId-err`} message={fe.categoryId} />
             </div>

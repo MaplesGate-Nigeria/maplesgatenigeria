@@ -25,7 +25,8 @@ function sniff(b: Uint8Array): Kind | null {
 export async function POST(request: Request) {
   const staff = await getStaff(CATALOG_ROLES);
   if (!staff) return Response.json({ error: "Your session has ended, or your role can't upload. Sign in again." }, { status: 401 });
-  if (!(await rateLimit("upload", staff.user.id, 120, 600))) return Response.json({ error: "Too many uploads. Wait a few minutes." }, { status: 429 });
+  // Generous enough for a bulk photo import (a media kit can hold a few hundred photos), still a ceiling on abuse.
+  if (!(await rateLimit("upload", staff.user.id, 600, 600))) return Response.json({ error: "Too many uploads. Wait a few minutes." }, { status: 429 });
 
   let form: FormData;
   try {

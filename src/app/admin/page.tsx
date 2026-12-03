@@ -24,7 +24,8 @@ import {
   type InsightRow,
   type RangeKey,
 } from "@/lib/shop/insights";
-import { mapCategory } from "@/lib/shop/schema";
+import { categoryPath, categoryRef, mapCategory } from "@/lib/shop/schema";
+import { ArtSprite, ArtUse, artKeyFor } from "@/components/shop/art";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -46,7 +47,6 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
     supabase.from("product_categories").select("*").order("sort_order").order("name"),
   ]);
   const categories = (catRows ?? []).map(mapCategory);
-  const categoryName = new Map(categories.map((c) => [c.id, c.name]));
   const rows = (data ?? []) as InsightRow[];
   const live = settings.data?.shop_mode !== "comingSoon";
 
@@ -182,6 +182,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
               </p>
             ) : (
               <div className="overflow-x-auto">
+                <ArtSprite keys={recent.filter((p) => !p.images?.length).map((p) => artKeyFor(categoryRef(p.category_id, categories)))} />
                 <table className="w-full text-left text-[13px]">
                   <thead className="border-y border-navy-100 bg-navy-50/60 text-navy-600">
                     <tr>
@@ -197,13 +198,17 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
                         <td className="px-4 py-2.5 md:px-5">
                           <span className="flex items-center gap-3">
                             <span className="relative size-9 shrink-0 overflow-hidden rounded-md bg-navy-50 shadow-[inset_0_0_0_1px_var(--color-navy-100)]">
-                              {p.images?.[0] && <Image src={mediaUrl(p.images[0].key)} alt="" fill sizes="36px" className="object-cover" />}
+                              {p.images?.[0] ? (
+                                <Image src={mediaUrl(p.images[0].key)} alt="" fill sizes="36px" className="object-cover" />
+                              ) : (
+                                <ArtUse artKey={artKeyFor(categoryRef(p.category_id, categories))} className="absolute inset-0 size-full p-0.5" />
+                              )}
                             </span>
                             <Link href={`/admin/products/${p.id}`} className="truncate font-semibold text-navy-900 after:absolute after:inset-0">{p.name}</Link>
                           </span>
                         </td>
                         <td className="px-3 py-2.5"><StatusPill status={p.status} /></td>
-                        <td className="hidden px-3 py-2.5 text-navy-700 sm:table-cell">{(p.category_id && categoryName.get(p.category_id)) || "(none)"}</td>
+                        <td className="hidden px-3 py-2.5 text-navy-700 sm:table-cell">{categoryPath(p.category_id, categories) ?? "(none)"}</td>
                         <td className="whitespace-nowrap px-4 py-2.5 text-right tabular-nums text-navy-600 md:px-5">{dateFmt.format(new Date(p.updated_at))}</td>
                       </tr>
                     ))}
@@ -228,7 +233,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
             )}
           </Panel>
 
-          <Panel title="Catalogue mix" description="Products per category.">
+          <Panel title="Catalogue mix" description="Products per main category, subcategories included.">
             <ul className="mb-4 flex gap-4 text-[12px] text-navy-700">
               <li className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-[2px] bg-signal" />Live</li>
               <li className="flex items-center gap-1.5"><span aria-hidden className="size-2 rounded-[2px] bg-navy-600" />Draft</li>

@@ -69,8 +69,10 @@ export function liveGrowth(rows: InsightRow[], weeks: Week[]) {
   return weeks.map((w) => live.filter((t) => t < w.start + 7 * DAY).length);
 }
 
-// Listing checklist for published products. Photos are already required to publish.
+// Listing checklist for published products. Photos are optional (the category illustration stands in), so a live
+// product without them shows up here and in the to-do list.
 export const CHECKS = [
+  { key: "photos", label: "Photos", test: (r: InsightRow) => (r.images?.length ?? 0) > 0 },
   { key: "summary", label: "Short summary", test: (r: InsightRow) => Boolean(r.summary?.trim()) },
   { key: "description", label: "Description", test: (r: InsightRow) => Boolean(r.description?.trim()) },
   { key: "category", label: "Category", test: (r: InsightRow) => Boolean(r.category_id) },
@@ -117,11 +119,19 @@ export function tasks(rows: InsightRow[], now: number): Task[] {
   return out.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "critical" ? -1 : 1));
 }
 
-/** Live and draft counts per category (in the admin's order), plus "No category" when any product lacks one. */
-export function categoryMix(rows: InsightRow[], categories: { id: string; name: string }[]) {
+/**
+ * Live and draft counts per top-level category (in the admin's order), each rolling up its subcategories, plus
+ * "No category" when any product lacks one.
+ */
+export function categoryMix(rows: InsightRow[], categories: { id: string; name: string; parentId?: string | null }[]) {
   const count = (own: InsightRow[]) => ({ live: own.filter((r) => r.status === "published").length, draft: own.filter((r) => r.status === "draft").length });
-  const mix = categories.map((c) => ({ value: c.id, label: c.name, ...count(rows.filter((r) => r.category_id === c.id)) }));
-  const none = rows.filter((r) => !r.category_id || !categories.some((c) => c.id === r.category_id));
+  const known = new Set(categories.map((c) => c.id));
+  const top = categories.filter((c) => !c.parentId || !known.has(c.parentId));
+  const mix = top.map((t) => {
+    const ids = new Set([t.id, ...categories.filter((c) => c.parentId === t.id).map((c) => c.id)]);
+    return { value: t.id, label: t.name, ...count(rows.filter((r) => r.category_id && ids.has(r.category_id))) };
+  });
+  const none = rows.filter((r) => !r.category_id || !known.has(r.category_id));
   if (none.length) mix.push({ value: "none", label: "No category", ...count(none) });
   return mix;
 }

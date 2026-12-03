@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireStaff } from "@/lib/auth/dal";
 import { CATALOG_ROLES, SETTINGS_ROLES } from "@/lib/auth/roles";
+import { rateLimit } from "@/lib/ratelimit";
 import { deleteObjects } from "@/lib/r2";
 import { categoryInput, datasheetSchema, imageSchema, productInput, specSchema, type ProductInput } from "@/lib/shop/schema";
 
@@ -144,6 +145,78 @@ export async function deleteProduct(formData: FormData) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// Bulk photo import (owner, 2026-12-02, option 2): the browser has already matched files to products and uploaded
+// them (/admin/api/upload); this attaches the results. Photos go after the existing ones (12 at most per product; the
+// first becomes the cover when there was none), and a datasheet replaces the old one. Anything that can't be
+// attached is deleted from storage, so a failed import leaves no orphan files.
+// ---------------------------------------------------------------------------------------------------------------
+const attachInput = z
+  .array(z.object({ productId: z.uuid(), images: z.array(imageSchema).max(60), datasheet: datasheetSchema.nullable() }))
+  .min(1)
+  .max(500);
+
+export type AttachResult = {
+  error?: string;
+  results?: { productId: string; name: string; added: number; dropped: number; datasheet: boolean; error?: string }[];
+};
+
+const MAX_IMAGES = 12;
+
+export async function attachMedia(payload: unknown): Promise<AttachResult> {
+  const { supabase, user } = await requireStaff(CATALOG_ROLES);
+  const parsed = attachInput.safeParse(payload);
+  if (!parsed.success) return { error: "The import didn't arrive in the expected shape. Reload the page and try again." };
+  const items = parsed.data;
+  const keysOf = (it: (typeof items)[number]) => [...it.images.map((i) => i.key), ...(it.datasheet ? [it.datasheet.key] : [])];
+  if (!(await rateLimit("attach", user.id, 30, 600))) {
+    await deleteObjects(items.flatMap(keysOf));
+    return { error: "Too many imports in a short time. Wait a few minutes, then try again." };
+  }
+
+  const { data: rows, error } = await supabase
+    .from("products")
+    .select("id, name, images, datasheet")
+    .in("id", [...new Set(items.map((i) => i.productId))]);
+  if (error) {
+    await deleteObjects(items.flatMap(keysOf));
+    return { error: "Couldn't read the products. Sign in again and retry." };
+  }
+  const byId = new Map((rows ?? []).map((r) => [r.id as string, r]));
+
+  const results: NonNullable<AttachResult["results"]> = [];
+  const orphans: string[] = [];
+  const replaced: string[] = [];
+  for (const it of items) {
+    const row = byId.get(it.productId);
+    if (!row) {
+      orphans.push(...keysOf(it));
+      results.push({ productId: it.productId, name: "(product not found)", added: 0, dropped: it.images.length, datasheet: false, error: "That product no longer exists." });
+      continue;
+    }
+    const existing = ((row.images as unknown[]) ?? []) as { key: string }[];
+    const room = Math.max(0, MAX_IMAGES - existing.length);
+    const take = it.images.slice(0, room);
+    const extra = it.images.slice(room);
+    orphans.push(...extra.map((i) => i.key));
+    const update: Record<string, unknown> = { images: [...existing, ...take] };
+    if (it.datasheet) update.datasheet = it.datasheet;
+    const { data: written, error: werr } = await supabase.from("products").update(update).eq("id", it.productId).select("id");
+    if (werr || !written?.length) {
+      orphans.push(...take.map((i) => i.key), ...(it.datasheet ? [it.datasheet.key] : []));
+      results.push({ productId: it.productId, name: row.name as string, added: 0, dropped: it.images.length, datasheet: false, error: "Couldn't save. Your session may need a fresh two-factor code." });
+      continue;
+    }
+    const old = row.datasheet as { key?: string } | null;
+    if (it.datasheet && old?.key && old.key !== it.datasheet.key) replaced.push(old.key);
+    results.push({ productId: it.productId, name: row.name as string, added: take.length, dropped: extra.length, datasheet: Boolean(it.datasheet) });
+  }
+
+  if (orphans.length || replaced.length) await deleteObjects([...orphans, ...replaced]);
+  updateTag("products");
+  return { results };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // Categories
 // ---------------------------------------------------------------------------------------------------------------
 export async function saveCategory(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -159,8 +232,7 @@ export async function saveCategory(_prev: ActionState, formData: FormData): Prom
 
   const id = z.uuid().safeParse(formData.get("id")).data;
   const { sortOrder, parentId, ...rest } = parsed.data;
-  const id0 = z.uuid().safeParse(formData.get("id")).data;
-  if (parentId && parentId === id0) return { error: "A category can't sit under itself.", fieldErrors: { parentId: "Choose a different parent." } };
+  if (parentId && parentId === id) return { error: "A category can't sit under itself.", fieldErrors: { parentId: "Choose a different parent." } };
   const row = { ...rest, sort_order: sortOrder, parent_id: parentId };
   const { data: written, error } = id
     ? await supabase.from("product_categories").update(row).eq("id", id).select("id")

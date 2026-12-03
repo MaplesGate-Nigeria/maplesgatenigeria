@@ -3,6 +3,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { artKeyFor, IllustrationTag, ProductArt } from "@/components/shop/art";
 import { ProductGallery } from "@/components/shop/ProductGallery";
 import { IconArrow, IconChat } from "@/components/ui/icons";
 import { Button, Container } from "@/components/ui/primitives";
@@ -55,7 +56,8 @@ export default async function ProductPage({ params }: PageProps<"/shop/[slug]">)
     "@type": "Product",
     name: p.name,
     description: p.summary ?? undefined,
-    image: p.images.map((i) => siteUrl(mediaUrl(i.key))),
+    // No photos: leave image out rather than point search engines at a drawing.
+    image: p.images.length ? p.images.map((i) => siteUrl(mediaUrl(i.key))) : undefined,
     brand: p.brand ? { "@type": "Brand", name: p.brand } : undefined,
     offers:
       !p.priceOnRequest && p.priceNgn != null
@@ -71,12 +73,20 @@ export default async function ProductPage({ params }: PageProps<"/shop/[slug]">)
       <section className="bg-white">
         <Container className="grid items-start gap-12 py-16 md:py-20 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-7">
-            <ProductGallery images={p.images} />
+            <ProductGallery
+              images={p.images}
+              fallback={
+                <>
+                  <ProductArt artKey={artKeyFor(p.category)} className="absolute inset-0 size-full p-6 md:p-10" />
+                  <IllustrationTag className="bottom-3 left-3" />
+                </>
+              }
+            />
           </div>
 
           <div className="lg:sticky lg:top-28 lg:col-span-5">
             <p className="font-mono text-[13px] uppercase tracking-[0.14em] text-navy-600">
-              {[p.category?.name, p.brand].filter(Boolean).join(" · ")}
+              {[p.category ? [p.category.parent?.name, p.category.name].filter(Boolean).join(" › ") : null, p.brand].filter(Boolean).join(" · ")}
             </p>
             <p className="mt-4 text-[32px] font-black leading-none tabular-nums text-ink">{priceLabel(p)}</p>
             <p className="mt-3 inline-flex items-center gap-2 text-[15px] font-semibold text-navy-900">

@@ -1,14 +1,15 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { mediaUrl } from "@/lib/media";
 import type { ProductImage } from "@/lib/shop/schema";
 
-export function ProductGallery({ images }: { images: ProductImage[] }) {
+/** Photo gallery. With no photos it shows `fallback` (the category illustration, drawn on the server). */
+export function ProductGallery({ images, fallback }: { images: ProductImage[]; fallback?: ReactNode }) {
   const [current, setCurrent] = useState(0);
   const img = images[current];
-  if (!img) return <div className="aspect-4/3 bg-paper" />;
+  if (!img) return <div className="relative aspect-4/3 border border-navy-200 bg-paper">{fallback}</div>;
 
   return (
     <div>

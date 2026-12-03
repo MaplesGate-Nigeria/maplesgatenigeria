@@ -58,6 +58,8 @@ export const imageSchema = z.object({
   alt: z.string().trim().min(1, "Describe every image for screen readers (alt text).").max(160),
   width: z.number().int().positive().max(10000),
   height: z.number().int().positive().max(10000),
+  // Where the photo came from (e.g. "Manufacturer media kit"), set by the bulk importer. Shown in the admin only.
+  credit: z.string().trim().max(80).optional(),
 });
 export type ProductImage = z.infer<typeof imageSchema>;
 
@@ -90,11 +92,8 @@ export const productInput = z
   .refine((v) => v.priceOnRequest || v.priceNgn !== null, {
     path: ["priceNgn"],
     message: "Enter a price, or tick “Price on request”.",
-  })
-  .refine((v) => v.status !== "published" || v.images.length > 0, {
-    path: ["images"],
-    message: "Add at least one photo before publishing.",
   });
+// Photos are optional (owner, 2026-12-02): a product without them shows its category's illustration, labelled as one.
 export type ProductInput = z.infer<typeof productInput>;
 
 export const categoryInput = z.object({
@@ -122,6 +121,14 @@ export function categoryPath(id: string | null, categories: Category[]) {
   if (!c) return null;
   const parent = c.parentId ? categories.find((x) => x.id === c.parentId) : null;
   return parent ? `${parent.name} › ${c.name}` : c.name;
+}
+
+/** Slug and parent slug for a category id (what the illustration picker needs). */
+export function categoryRef(id: string | null, categories: Category[]) {
+  const c = categories.find((x) => x.id === id);
+  if (!c) return null;
+  const parent = c.parentId ? categories.find((x) => x.id === c.parentId) : null;
+  return { slug: c.slug, parent: parent ? { slug: parent.slug } : null };
 }
 
 /** A category id plus its subcategories' ids (for "everything in this category" filters). */
@@ -153,14 +160,22 @@ export type Product = {
 };
 
 export const PRODUCT_COLUMNS =
-  "id, slug, name, summary, description, category_id, brand, price_ngn, price_on_request, stock_status, specs, images, datasheet, featured, status, seo_title, seo_description, published_at, updated_at, category:product_categories(name, slug, sort_order, parent:product_categories!parent_id(name, slug, sort_order))";
+  "id, slug, name, summary, description, category_id, brand, price_ngn, price_on_request, stock_status, specs, images, datasheet, featured, status, seo_title, seo_description, published_at, updated_at, category:product_categories(name, slug, sort_order, parent:parent_id(name, slug, sort_order))";
 
 type Row = Record<string, unknown> & { category?: unknown };
 type CategoryRef = { name: string; slug: string; sortOrder: number };
 const ref = (r: Row): CategoryRef => ({ name: r.name as string, slug: r.slug as string, sortOrder: Number(r.sort_order ?? 0) });
 
+// Supabase embeds may arrive as an object, a one-item array, an empty array or null. The parent is embedded through
+// its FK column (parent:parent_id), because the "!parent_id" hint resolves to the children instead.
+const one = (v: unknown): Row | null => {
+  const x = Array.isArray(v) ? v[0] : v;
+  return x && typeof x === "object" ? (x as Row) : null;
+};
+
 export function mapProduct(r: Row): Product {
-  const cat = Array.isArray(r.category) ? r.category[0] : r.category;
+  const cat = one(r.category);
+  const parent = cat ? one(cat.parent) : null;
   return {
     id: r.id as string,
     slug: r.slug as string,
@@ -168,7 +183,7 @@ export function mapProduct(r: Row): Product {
     summary: (r.summary as string) ?? null,
     description: (r.description as string) ?? null,
     categoryId: (r.category_id as string) ?? null,
-    category: cat ? { ...ref(cat as Row), parent: (cat as Row).parent ? ref((Array.isArray((cat as Row).parent) ? ((cat as Row).parent as Row[])[0] : (cat as Row).parent) as Row) : null } : null,
+    category: cat ? { ...ref(cat), parent: parent ? ref(parent) : null } : null,
     brand: (r.brand as string) ?? null,
     priceNgn: r.price_ngn == null ? null : Number(r.price_ngn),
     priceOnRequest: Boolean(r.price_on_request),

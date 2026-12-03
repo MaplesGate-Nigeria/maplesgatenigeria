@@ -27,6 +27,7 @@ const MAIN: Item[] = [
     sub: [
       { href: "/admin/products", label: "All products", exact: true },
       { href: "/admin/products/new", label: "Add a product", exact: true },
+      { href: "/admin/products/import-photos", label: "Import photos", exact: true },
     ],
   },
   { href: "/admin/categories", label: "Categories", icon: IconFolder, roles: ["admin", "editor"] },
