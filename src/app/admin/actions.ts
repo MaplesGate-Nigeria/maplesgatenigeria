@@ -7,7 +7,7 @@ import { refresh, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireStaff } from "@/lib/auth/dal";
-import { CATALOG_ROLES, SETTINGS_ROLES } from "@/lib/auth/roles";
+import { CATALOG_ROLES, DELETE_ROLES, SETTINGS_ROLES } from "@/lib/auth/roles";
 import { rateLimit } from "@/lib/ratelimit";
 import { deleteObjects } from "@/lib/r2";
 import { categoryInput, datasheetSchema, imageSchema, productInput, specSchema, type ProductInput } from "@/lib/shop/schema";
@@ -134,7 +134,7 @@ function dbError(error: { code?: string; message: string }): ActionState {
 }
 
 export async function deleteProduct(formData: FormData) {
-  const { supabase } = await requireStaff(CATALOG_ROLES);
+  const { supabase } = await requireStaff(DELETE_ROLES);
   const id = z.uuid().parse(formData.get("id"));
   const { data: before } = await supabase.from("products").select("images, datasheet").eq("id", id).maybeSingle();
   const { data: gone, error } = await supabase.from("products").delete().eq("id", id).select("id");
@@ -250,7 +250,7 @@ export async function saveCategory(_prev: ActionState, formData: FormData): Prom
 }
 
 export async function deleteCategory(formData: FormData) {
-  const { supabase } = await requireStaff(CATALOG_ROLES);
+  const { supabase } = await requireStaff(DELETE_ROLES);
   const id = z.uuid().parse(formData.get("id"));
   const { data: gone, error } = await supabase.from("product_categories").delete().eq("id", id).select("id");
   if (error?.code === "23503") redirect("/admin/categories?error=has-children"); // subcategories still point at it

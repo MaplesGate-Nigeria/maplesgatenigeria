@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Edit product" };
 export const instant = false;
 
 export default async function EditProductPage({ params, searchParams }: PageProps<"/admin/products/[id]">) {
-  const { supabase } = await requireStaff(CATALOG_ROLES);
+  const { supabase, user } = await requireStaff(CATALOG_ROLES);
   const { id } = await params;
   const { saved } = await searchParams;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
@@ -53,16 +53,21 @@ export default async function EditProductPage({ params, searchParams }: PageProp
 
       <ProductForm key={product.updatedAt} product={product} categories={categories} categoryArt={categoryArtKeys(categories)} />
 
-      <Panel
-        className="mt-8"
-        title="Delete this product"
-        description="This removes it from the website and deletes its photos and datasheet. It can't be undone. To hide it but keep the record, set it to Archived instead."
-      >
-        <form action={deleteProduct}>
-          <input type="hidden" name="id" value={product.id} />
-          <ConfirmSubmit message={`Delete “${product.name}” for good?`} className={dangerButton}>Delete product</ConfirmSubmit>
-        </form>
-      </Panel>
+      {/* Deleting is admin only (owner, 2026-12-03); editors archive instead. */}
+      {user.role === "admin" ? (
+        <Panel
+          className="mt-8"
+          title="Delete this product"
+          description="This removes it from the website and deletes its photos and datasheet. It can't be undone. To hide it but keep the record, set it to Archived instead."
+        >
+          <form action={deleteProduct}>
+            <input type="hidden" name="id" value={product.id} />
+            <ConfirmSubmit message={`Delete “${product.name}” for good?`} className={dangerButton}>Delete product</ConfirmSubmit>
+          </form>
+        </Panel>
+      ) : (
+        <p className="mt-8 text-[13px] text-navy-600">(Only an admin can delete a product. To take it off the website, set its status to Archived.)</p>
+      )}
     </>
   );
 }

@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireStaff } from "@/lib/auth/dal";
-import { SETTINGS_ROLES, STAFF_ROLES } from "@/lib/auth/roles";
+import { DELETE_ROLES, STAFF_ROLES } from "@/lib/auth/roles";
 import { ENQUIRY_STATUSES } from "@/lib/enquiries/schema";
 
 const updateInput = z.object({
@@ -51,7 +51,7 @@ export async function setEnquiryStatus(formData: FormData) {
 }
 
 export async function deleteEnquiry(formData: FormData) {
-  const { supabase } = await requireStaff(SETTINGS_ROLES);
+  const { supabase } = await requireStaff(DELETE_ROLES);
   const id = z.uuid().parse(formData.get("id"));
   const { data, error } = await supabase.from("enquiries").delete().eq("id", id).select("id");
   if (error || !data?.length) throw new Error("Couldn't delete the enquiry.");

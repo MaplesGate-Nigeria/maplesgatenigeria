@@ -9,6 +9,8 @@ export type StaffRole = (typeof STAFF_ROLES)[number];
 /** Products and categories: both roles. Shop settings (and later Users, Finance): admin only. */
 export const CATALOG_ROLES: StaffRole[] = ["admin", "editor"];
 export const SETTINGS_ROLES: StaffRole[] = ["admin"];
+/** Deleting products, categories and enquiries: admin only (owner, 2026-12-03). Editors archive instead. */
+export const DELETE_ROLES: StaffRole[] = ["admin"];
 
 export function isStaffRole(role: unknown): role is StaffRole {
   return typeof role === "string" && (STAFF_ROLES as readonly string[]).includes(role);

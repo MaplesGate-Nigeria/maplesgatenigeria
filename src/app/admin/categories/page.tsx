@@ -15,7 +15,8 @@ export const metadata: Metadata = { title: "Categories" };
 export const instant = false;
 
 export default async function CategoriesPage({ searchParams }: PageProps<"/admin/categories">) {
-  const { supabase } = await requireStaff(CATALOG_ROLES);
+  const { supabase, user } = await requireStaff(CATALOG_ROLES);
+  const canDelete = user.role === "admin"; // deleting is admin only (owner, 2026-12-03)
   const { deleted, error } = await searchParams;
   const [{ data }, { data: used }] = await Promise.all([
     supabase.from("product_categories").select("*").order("sort_order").order("name"),
@@ -49,7 +50,9 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/admin
         <CategoryForm category={c} parents={parents} hasChildren={opts.children > 0} />
         <form action={deleteCategory} className="mt-4">
           <input type="hidden" name="id" value={c.id} />
-          {opts.children > 0 ? (
+          {!canDelete ? (
+            <p className="text-[13px] text-navy-600">(Only an admin can delete a category.)</p>
+          ) : opts.children > 0 ? (
             <p className="text-[13px] text-navy-600">(To delete it, move or delete its subcategories first.)</p>
           ) : (
             <ConfirmSubmit
