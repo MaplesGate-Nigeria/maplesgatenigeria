@@ -80,3 +80,9 @@ export const IconLock = (p: P) => (
     <path d="M5 10.5h14V20H5zM8 10.5V7.5a4 4 0 0 1 8 0v3" />
   </svg>
 );
+export const IconInbox = (p: P) => (
+  <svg {...base} {...p}>
+    <path d="M4 13.5 6.5 5h11l2.5 8.5V19H4z" />
+    <path d="M4 13.5h4.5l1 2h5l1-2H20" />
+  </svg>
+);

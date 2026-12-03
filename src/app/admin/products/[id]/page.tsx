@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { deleteProduct } from "@/app/admin/actions";
 import { ConfirmSubmit } from "@/components/admin/ConfirmSubmit";
 import { ProductForm } from "@/components/admin/ProductForm";
+import { categoryArtKeys } from "@/components/shop/art";
 import { IconExternal } from "@/components/admin/icons";
 import { dangerButton, dateFmt, Flash, PageHeader, Panel, smallButton, StatusPill } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/auth/dal";
@@ -27,6 +28,7 @@ export default async function EditProductPage({ params, searchParams }: PageProp
   ]);
   if (!row) notFound();
   const product = mapProduct(row);
+  const categories = (cats ?? []).map(mapCategory);
 
   return (
     <>
@@ -49,7 +51,7 @@ export default async function EditProductPage({ params, searchParams }: PageProp
       />
       {saved && <Flash>Saved.{product.status === "published" ? " The shop page is updated." : ""}</Flash>}
 
-      <ProductForm key={product.updatedAt} product={product} categories={(cats ?? []).map(mapCategory)} />
+      <ProductForm key={product.updatedAt} product={product} categories={categories} categoryArt={categoryArtKeys(categories)} />
 
       <Panel
         className="mt-8"

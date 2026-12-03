@@ -1,9 +1,15 @@
-// Public catalogue: a jump list of top-level categories, then one ruled directory per category (in the admin's order),
-// with a subheading per subcategory. Each row shows the cover photo (or the category's illustration, labelled), name,
-// brand, summary, up to three key specs, the price (or "Price on request") and availability.
+// Public catalogue: a category list on the left and every product as one continuous grid of cards, with no rules or
+// headings between groups (owner, 2026-12-03). Picking a category filters the grid (ShopBrowser, client side; the
+// cards themselves are rendered here on the server). Products run in the admin's category order, at most three cards
+// in a row; bone cards with navy ink, never a navy surface. Each card shows the cover photo (or the product's drawing,
+// labelled), name, brand, price (or "Price on request") and availability. The whole page sits on paper: no pure
+// white surfaces mixed in. No wishlist or cart button: there is no checkout yet, so the card's action is the product
+// page, where the quote request lives.
 import Image from "next/image";
 import Link from "next/link";
-import { ArtSprite, ArtUse, artKeyFor, IllustrationTag } from "@/components/shop/art";
+import { ArtImage, artKeyFor, IllustrationTag } from "@/components/shop/art";
+import { ShopBrowser, type ShopCategory, type ShopItem } from "@/components/shop/ShopBrowser";
+import { ShopTagline } from "@/components/shop/ShopTagline";
 import { IconArrow } from "@/components/ui/icons";
 import { Container } from "@/components/ui/primitives";
 import { mediaUrl } from "@/lib/media";
@@ -16,8 +22,8 @@ const LAST = Number.MAX_SAFE_INTEGER;
 const byOrder = <T extends { order: number; label: string | null }>(a: T, b: T) => a.order - b.order || (a.label ?? "").localeCompare(b.label ?? "");
 
 export function ShopCatalog({ products }: { products: Product[] }) {
-  // Group by top-level category; inside it, products filed directly under the top level come first (no subheading),
-  // then each subcategory in order. Products whose category was deleted go last, under "Other products".
+  // Group by top-level category; inside it, products filed directly under the top level come first, then each
+  // subcategory in order. Products whose category was deleted go last, under "Other products".
   const groups = new Map<string, Group>();
   for (const p of products) {
     const top = p.category?.parent ?? p.category;
@@ -32,117 +38,82 @@ export function ShopCatalog({ products }: { products: Product[] }) {
     groups.set(value, g);
   }
   const ordered = [...groups.values()].sort(byOrder);
-  const artKeys = products.filter((p) => !p.images.length).map((p) => artKeyFor(p.category));
+
+  const categories: ShopCategory[] = ordered.map((g) => ({
+    slug: g.value,
+    label: g.label,
+    count: g.count,
+    children: [...g.subs.values()]
+      .sort(byOrder)
+      .filter((s) => s.label)
+      .map((s) => ({ slug: s.value, label: s.label as string, count: s.items.length })),
+  }));
+  const items: ShopItem[] = ordered.flatMap((g) =>
+    [...g.subs.values()].sort(byOrder).flatMap((s) =>
+      s.items.map((p) => ({ id: p.id, top: g.value, sub: s.value || null, card: <ProductCard product={p} /> })),
+    ),
+  );
 
   return (
-    <section className="bg-white">
-      <ArtSprite keys={artKeys} />
+    <section className="bg-paper">
       <Container className="py-16 md:py-24">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-8 gap-y-4 border-b-[1.5px] border-navy-900 pb-5">
-          <p className="font-mono text-[13px] font-medium uppercase tracking-[0.14em] text-navy-600">
-            {products.length} product{products.length === 1 ? "" : "s"}
-          </p>
-          {ordered.length > 1 && (
-            <nav aria-label="Shop categories">
-              <ul className="flex flex-wrap gap-x-6 gap-y-2 text-[15px] font-semibold">
-                {ordered.map((g) => (
-                  <li key={g.value}>
-                    <a href={`#${g.value}`} className="text-navy-800 underline-offset-4 hover:text-signal-ink hover:underline">
-                      {g.label} <span className="font-mono text-[13px] font-normal text-navy-500">{g.count}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          )}
+        <div className="mb-14 md:mb-20">
+          <ShopTagline />
         </div>
-
-        <div className="space-y-20 pt-12">
-          {ordered.map((g) => (
-            <section key={g.value} id={g.value} aria-labelledby={`${g.value}-h`} className="scroll-mt-28">
-              <h2 id={`${g.value}-h`} className="text-h2 font-black text-ink">
-                {g.label}
-                <span className="text-signal">.</span>
-              </h2>
-              <div className="mt-6 space-y-10">
-                {[...g.subs.values()].sort(byOrder).map((s) => (
-                  <div key={s.value || "general"} id={s.value || undefined} className="scroll-mt-28">
-                    {s.label && (
-                      <h3 className="flex items-baseline justify-between gap-4 border-b border-navy-900 pb-2 text-[19px] font-bold text-navy-900">
-                        {s.label}
-                        <span className="font-mono text-[13px] font-normal text-navy-500">{s.items.length}</span>
-                      </h3>
-                    )}
-                    <ul className={s.label ? "" : "border-t border-navy-900"}>
-                      {s.items.map((p) => (
-                        <li key={p.id}>
-                          <ProductRow product={p} heading={s.label ? "h4" : "h3"} />
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
+        <ShopBrowser categories={categories} items={items} />
       </Container>
     </section>
   );
 }
 
-function ProductRow({ product: p, heading: H }: { product: Product; heading: "h3" | "h4" }) {
+function ProductCard({ product: p }: { product: Product }) {
   const cover = p.images[0];
-  const specs = p.specs.slice(0, 3);
+  const onRequest = p.priceOnRequest || p.priceNgn == null;
   return (
     <Link
       href={`/shop/${p.slug}`}
-      className="group relative grid gap-5 border-b border-navy-300 py-6 sm:grid-cols-[200px_1fr] md:grid-cols-[240px_1fr_auto] md:items-center md:gap-8"
+      className="group flex w-full flex-col rounded-[22px] bg-paper p-2.5 shadow-[inset_0_0_0_1.5px_var(--color-navy-900)] transition-[translate,box-shadow] duration-300 ease-(--ease-current) hover:-translate-y-1 hover:shadow-[inset_0_0_0_1.5px_var(--color-navy-900),0_14px_28px_-16px_rgb(9_35_87/0.45)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
-      <div className="relative aspect-4/3 overflow-hidden bg-paper">
+      <div className="relative aspect-4/3 overflow-hidden rounded-[14px] bg-paper shadow-[inset_0_0_0_1px_var(--color-navy-200)]">
         {cover ? (
           <Image
             src={mediaUrl(cover.key)}
             alt={cover.alt}
             fill
-            sizes="(min-width: 768px) 240px, (min-width: 640px) 200px, 100vw"
+            sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
             className="object-cover transition-transform duration-500 ease-(--ease-current) group-hover:scale-[1.03] motion-reduce:transition-none"
           />
         ) : (
           <>
-            <ArtUse artKey={artKeyFor(p.category)} className="absolute inset-0 size-full p-3" />
-            <IllustrationTag />
+            <ArtImage artKey={artKeyFor(p.category, p)} className="absolute inset-0 size-full p-5 transition-transform duration-500 ease-(--ease-current) group-hover:scale-[1.03] motion-reduce:transition-none" />
+            <IllustrationTag className="bottom-2.5 left-2.5" />
           </>
         )}
-      </div>
-      <div className="min-w-0">
-        <p className="font-mono text-[12px] uppercase tracking-[0.14em] text-navy-600">
-          {[p.featured ? "Featured" : null, p.brand].filter(Boolean).join(" · ")}
-        </p>
-        <H className="mt-1 text-[21px] font-bold leading-snug text-navy-900 group-hover:text-signal-ink">{p.name}</H>
-        {p.summary && <p className="mt-2 max-w-[62ch] text-[15px] leading-relaxed text-navy-700">{p.summary}</p>}
-        {specs.length > 0 && (
-          <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-[14px]">
-            {specs.map((s) => (
-              <div key={s.key} className="flex gap-1.5">
-                <dt className="text-navy-600">{s.key}</dt>
-                <dd className="font-semibold tabular-nums text-navy-900">
-                  {s.value}
-                  {s.unit && ` ${s.unit}`}
-                </dd>
-              </div>
-            ))}
-          </dl>
+        {p.featured && (
+          <span className="absolute right-2.5 top-2.5 rounded-full bg-paper px-2.5 py-1 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-navy-900 shadow-[inset_0_0_0_1px_var(--color-navy-900)]">
+            Featured
+          </span>
         )}
       </div>
-      <div className="flex items-center justify-between gap-6 md:flex-col md:items-end md:text-right">
-        <div>
-          <p className="text-[19px] font-bold tabular-nums text-navy-900">{priceLabel(p)}</p>
-          <p className="mt-0.5 text-[14px] text-navy-600">{stockLabel(p.stockStatus)}</p>
+
+      <div className="flex flex-1 flex-col px-2.5 pb-1.5 pt-4">
+        <h3 className="line-clamp-2 text-[19px] font-bold leading-snug text-navy-900 group-hover:text-signal-ink">{p.name}</h3>
+        {p.brand && <p className="mt-1 truncate text-[14px] text-navy-600">{p.brand}</p>}
+
+        <div className="mt-auto flex items-end justify-between gap-4 pt-6">
+          <div className="min-w-0">
+            <p className={`font-bold tabular-nums leading-tight text-ink ${onRequest ? "text-[18px]" : "text-[26px] font-black"}`}>{priceLabel(p)}</p>
+            <p className="mt-1 inline-flex items-center gap-1.5 text-[13px] text-navy-700">
+              <span aria-hidden className={`size-2 rounded-full ${p.stockStatus === "out_of_stock" ? "bg-navy-300" : "bg-signal"}`} />
+              {stockLabel(p.stockStatus)}
+            </p>
+          </div>
+          {/* Decorative: the whole card is the link. */}
+          <span aria-hidden className="flex size-6 shrink-0 items-center justify-center rounded-[7px] bg-signal text-white transition-colors group-hover:bg-signal-hover">
+            <IconArrow className="size-3.5 transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:transition-none" />
+          </span>
         </div>
-        <IconArrow className="size-5 text-signal-ink transition-transform group-hover:translate-x-1 motion-reduce:transition-none" />
       </div>
-      <span aria-hidden className="absolute inset-x-0 -bottom-px h-[2px] origin-left scale-x-0 bg-signal transition-[scale] duration-300 ease-(--ease-current) group-hover:scale-x-100 motion-reduce:transition-none" />
     </Link>
   );
 }

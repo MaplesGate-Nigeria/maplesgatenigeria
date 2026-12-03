@@ -1,12 +1,12 @@
-// Shop. Catalogue mode lists the products published in the admin (/admin/products), grouped by category as ruled
-// directories (no card grids). While the admin's shop mode is "Coming soon", or nothing is published yet, it shows
+// Shop. Catalogue mode lists the products published in the admin (/admin/products), grouped by category, as a grid
+// of product cards (owner, 2026-12-03: cards in a grid, at most three in a row; the whole page on paper). While the admin's shop mode is "Coming soon", or nothing is published yet, it shows
 // the coming-soon page. Nothing here is invented: every product comes from the CMS.
 // Checkout (Paystack/Flutterwave) is a later phase; each product offers a quote request instead.
-// No SVGs on this page (owner decision): no illustration, no banner contours.
+// The banner carries the owner's generator photo; no banner contours.
 import type { Metadata } from "next";
 import { ClosingBand } from "@/components/site/ClosingBand";
 import { ComingSoon } from "@/components/site/ComingSoon";
-import { PageBanner } from "@/components/site/PageBanner";
+import { PageBanner, shopPhoto } from "@/components/site/PageBanner";
 import { PartnerCta } from "@/components/site/PartnerCta";
 import { ShopCatalog } from "@/components/shop/ShopCatalog";
 import { getPublishedProducts, getShopMode } from "@/lib/shop/queries";
@@ -30,7 +30,8 @@ export default async function ShopPage() {
   const { live, products } = await getShop();
   return (
     <>
-      <PageBanner title="Shop." crumb="Shop" texture={false} />
+      <span hidden data-no-skyline />
+      <PageBanner title="Shop." crumb="Shop" photo={shopPhoto} />
       {live ? (
         <ShopCatalog products={products} />
       ) : (
@@ -46,7 +47,7 @@ export default async function ShopPage() {
           ]}
         />
       )}
-      <div aria-hidden className="h-44 bg-white md:h-56" />
+      <div aria-hidden className="h-44 bg-paper md:h-56" />
       <ClosingBand>
         <PartnerCta />
       </ClosingBand>

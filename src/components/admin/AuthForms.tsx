@@ -1,7 +1,7 @@
 "use client";
 
 // Client forms for the sign-in steps after the password: reset request, new password, TOTP set-up and TOTP verify.
-import { useActionState, useEffect, useId, useRef, useState, useTransition } from "react";
+import { useActionState, useEffect, useId, useRef, useState, useTransition, type FormEvent } from "react";
 import {
   enrollTotp,
   requestPasswordReset,
@@ -10,19 +10,29 @@ import {
   type EnrollResult,
   type FormState,
 } from "@/app/(auth)/actions";
+import { Turnstile } from "@/components/site/Turnstile";
 import { fieldHint, fieldInput, fieldLabel, Notice, primaryButton } from "./auth-ui";
 
 export function ForgotPasswordForm() {
   const [state, action, pending] = useActionState<FormState, FormData>(requestPasswordReset, null);
+  const [, startReset] = useTransition();
+  const [attempt, setAttempt] = useState(0); // fresh single-use Turnstile token each attempt
   const id = useId();
   if (state?.message) return <Notice title="Check your inbox.">{state.message}</Notice>;
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    setAttempt((n) => n + 1);
+    startReset(() => action(data));
+  };
   return (
-    <form action={action} className="space-y-5">
+    <form onSubmit={onSubmit} className="space-y-5">
       {state?.error && <Notice tone="error">{state.error}</Notice>}
       <div>
         <label htmlFor={`${id}-email`} className={fieldLabel}>Email</label>
         <input id={`${id}-email`} name="email" type="email" required autoComplete="username" placeholder="(the email on your staff account)" className={fieldInput} />
       </div>
+      <Turnstile key={attempt} action="admin-reset" />
       <button type="submit" disabled={pending} className={primaryButton}>
         {pending ? "Sending…" : "Send reset link"}
       </button>

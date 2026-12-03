@@ -4,6 +4,7 @@
 // arrives here without a staff role is signed out straight away, and the stray account is deleted so it can't linger.
 import { NextResponse, type NextRequest } from "next/server";
 import { isStaffRole } from "@/lib/auth/roles";
+import { clientIp, rateLimit } from "@/lib/ratelimit";
 import { safeNext, siteUrl } from "@/lib/site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -11,6 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   const next = safeNext(request.nextUrl.searchParams.get("next"));
+  if (!(await rateLimit("auth-link", await clientIp(), 30, 600))) return NextResponse.redirect(siteUrl("/login?error=too-many"));
   if (!code) {
     // A refused Google sign-up (sign-ups off, or the invite-only hook) comes back with an error and no code.
     const refused = request.nextUrl.searchParams.has("error") && request.nextUrl.searchParams.has("error_description");

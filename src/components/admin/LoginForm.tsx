@@ -2,10 +2,12 @@
 
 // Staff sign-in: email + password (or Google) on Supabase Auth. After the password step, the action sends staff to
 // TOTP verification (or first-time set-up) before /admin.
-// TODO(security): Cloudflare Turnstile on this form before launch (docs/prd-docs/02-auth-and-access.md).
+// Cloudflare Turnstile guards the password step (verified in the signIn action). Submitted through a transition so
+// the email stays filled in after an error, and the widget is remounted for a fresh single-use token each attempt.
 import Link from "next/link";
-import { useActionState, useId, useState, useTransition } from "react";
+import { useActionState, useId, useState, useTransition, type FormEvent } from "react";
 import { signIn, signInWithGoogle, type FormState } from "@/app/(auth)/actions";
+import { Turnstile } from "@/components/site/Turnstile";
 import { fieldInput, fieldLabel, Notice, primaryButton, softButton } from "./auth-ui";
 
 export function LoginForm({ next, initialError }: { next?: string; initialError?: string }) {
@@ -13,14 +15,22 @@ export function LoginForm({ next, initialError }: { next?: string; initialError?
   const [googleState, setGoogleState] = useState<FormState>(null);
   const [googlePending, startGoogle] = useTransition();
   const [showPassword, setShowPassword] = useState(false);
+  const [, startSignIn] = useTransition();
+  const [attempt, setAttempt] = useState(0);
   const id = useId();
+  const onSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    setAttempt((n) => n + 1);
+    startSignIn(() => action(data));
+  };
   const error = googleState?.error ?? state?.error;
 
   return (
     <div>
       {error && <Notice tone="error">{error}</Notice>}
 
-      <form action={action} className="space-y-5">
+      <form onSubmit={onSubmit} className="space-y-5">
         <input type="hidden" name="next" value={next ?? ""} />
         <div>
           <label htmlFor={`${id}-email`} className={fieldLabel}>Email</label>
@@ -54,6 +64,7 @@ export function LoginForm({ next, initialError }: { next?: string; initialError?
             </button>
           </div>
         </div>
+        <Turnstile key={attempt} action="admin-login" />
         <button type="submit" disabled={pending} className={primaryButton}>
           {pending ? "Signing in…" : "Sign in"}
         </button>

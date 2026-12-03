@@ -17,6 +17,7 @@ const ERRORS: Record<string, string> = {
   "not-staff": "This account doesn't have admin access. Ask an administrator for an invite.",
   "not-invited": "That Google account isn't a staff account. Staff accounts are by invitation only: ask an administrator for an invite, then sign in with the invited email.",
   link: "That link has expired or was already used. Sign in, or ask for a new link.",
+  "too-many": "Too many attempts from this connection. Wait a few minutes, then try again.",
 };
 
 export default function LoginPage({ searchParams }: PageProps<"/login">) {

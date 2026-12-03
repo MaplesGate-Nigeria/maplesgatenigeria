@@ -504,3 +504,54 @@ export function Crawler(k: Kit, x0: number, x1: number, yBack: number, yFront: n
     </g>
   );
 }
+
+/** Disc facing any direction (an angled plough disc, a fan, a spinner). */
+export function DiscN({ iso, t }: Kit, c: V3, r: number, normal: V3, fill = t.top, w = 1.1, n = 36) {
+  const len = Math.hypot(...normal) || 1;
+  const nn: V3 = [normal[0] / len, normal[1] / len, normal[2] / len];
+  const a: V3 = Math.abs(nn[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+  const cross = (p: V3, q: V3): V3 => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+  const u0 = cross(nn, a);
+  const ul = Math.hypot(...u0);
+  const u: V3 = [u0[0] / ul, u0[1] / ul, u0[2] / ul];
+  const v = cross(nn, u);
+  const list: V3[] = Array.from({ length: n }, (_, i) => {
+    const th = (i / n) * Math.PI * 2;
+    return [c[0] + r * (Math.cos(th) * u[0] + Math.sin(th) * v[0]), c[1] + r * (Math.cos(th) * u[1] + Math.sin(th) * v[1]), c[2] + r * (Math.cos(th) * u[2] + Math.sin(th) * v[2])];
+  });
+  return <polygon points={iso.poly(...list)} fill={fill} {...S(t, w)} />;
+}
+
+/** Box-section member between two profile points (a boom section, a frame rail), extruded across y0..y1. */
+export function Beam(k: Kit, a: XZ, b: XZ, th: number, y0: number, y1: number, opts: { front?: string } = {}) {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const len = Math.hypot(dx, dz) || 1;
+  const nx = (-dz / len) * (th / 2);
+  const nz = (dx / len) * (th / 2);
+  return Solid(k, [[a[0] - nx, a[1] - nz], [b[0] - nx, b[1] - nz], [b[0] + nx, b[1] + nz], [a[0] + nx, a[1] + nz]], y0, y1, opts);
+}
+
+/** Lattice boom between two profile points: chords on both faces, lacing on the near face, cross members on top. */
+export function LatticeArm(k: Kit, a: XZ, b: XZ, th: number, y0: number, y1: number, n: number) {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const len = Math.hypot(dx, dz) || 1;
+  const nx = (-dz / len) * (th / 2);
+  const nz = (dx / len) * (th / 2);
+  const at = (s: number, side: number, y: number): V3 => [a[0] + dx * s + nx * side, y, a[1] + dz * s + nz * side];
+  const out: ReactNode[] = [];
+  const seg = (p: V3, q: V3, w = 1) => out.push(<g key={out.length}>{L(k, p, q, w)}</g>);
+  seg(at(0, -1, y0), at(1, -1, y0), 0.7);
+  seg(at(0, 1, y0), at(1, 1, y0), 0.7);
+  for (let i = 0; i < n; i++) {
+    const s0 = i / n;
+    const s1 = (i + 1) / n;
+    seg(at(s0, i % 2 ? 1 : -1, y1), at(s1, i % 2 ? -1 : 1, y1), 0.8);
+    seg(at(s0, 1, y0), at(s0, 1, y1), 0.7);
+  }
+  seg(at(1, 1, y0), at(1, 1, y1), 0.9);
+  seg(at(0, -1, y1), at(1, -1, y1), 1.5);
+  seg(at(0, 1, y1), at(1, 1, y1), 1.5);
+  return <g>{out}</g>;
+}

@@ -3,11 +3,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { artKeyFor, IllustrationTag, ProductArt } from "@/components/shop/art";
+import { ArtImage, artKeyFor, artLabel, IllustrationTag } from "@/components/shop/art";
 import { ProductGallery } from "@/components/shop/ProductGallery";
 import { IconArrow, IconChat } from "@/components/ui/icons";
-import { Button, Container } from "@/components/ui/primitives";
-import { PageBanner } from "@/components/site/PageBanner";
+import { Container } from "@/components/ui/primitives";
+import { QuoteRequest } from "@/components/shop/QuoteRequest";
+import { PageBanner, shopPhoto } from "@/components/site/PageBanner";
 import { site } from "@/content/site";
 import { mediaUrl } from "@/lib/media";
 import { getPublishedProduct, getPublishedProducts, getShopMode } from "@/lib/shop/queries";
@@ -50,6 +51,7 @@ export default async function ProductPage({ params }: PageProps<"/shop/[slug]">)
   const product = await load((await params).slug);
   if (!product) notFound();
   const p = product;
+  const art = artKeyFor(p.category, p);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -67,17 +69,18 @@ export default async function ProductPage({ params }: PageProps<"/shop/[slug]">)
 
   return (
     <>
-      <PageBanner title={`${p.name}.`} crumb={p.name} trail={[{ label: "Shop", href: "/shop" }]} texture={false} />
+      <span hidden data-no-skyline />
+      <PageBanner title={`${p.name}.`} crumb={p.name} trail={[{ label: "Shop", href: "/shop" }]} photo={shopPhoto} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
-      <section className="bg-white">
+      <section className="bg-paper">
         <Container className="grid items-start gap-12 py-16 md:py-20 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-7">
             <ProductGallery
               images={p.images}
               fallback={
                 <>
-                  <ProductArt artKey={artKeyFor(p.category)} className="absolute inset-0 size-full p-6 md:p-10" />
+                  <ArtImage artKey={art} alt={artLabel(art)} eager className="absolute inset-0 size-full p-6 md:p-10" />
                   <IllustrationTag className="bottom-3 left-3" />
                 </>
               }
@@ -96,7 +99,7 @@ export default async function ProductPage({ params }: PageProps<"/shop/[slug]">)
             {p.summary && <p className="mt-6 text-lede text-navy-800">{p.summary}</p>}
 
             <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
-              <Button href={`/contact?product=${encodeURIComponent(p.slug)}`}>Request a quote</Button>
+              <QuoteRequest product={{ slug: p.slug, name: p.name }} />
               <a
                 href={`${site.whatsappHref}?text=${encodeURIComponent(`Hello Maplesgate, I'd like a quote for: ${p.name}`)}`}
                 target="_blank"

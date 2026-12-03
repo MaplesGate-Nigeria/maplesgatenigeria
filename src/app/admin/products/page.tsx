@@ -7,7 +7,7 @@ import { AddButton, Badge, dateFmt, Flash, input, PageHeader, select, smallButto
 import { requireStaff } from "@/lib/auth/dal";
 import { CATALOG_ROLES } from "@/lib/auth/roles";
 import { mediaUrl } from "@/lib/media";
-import { ArtSprite, ArtUse, artKeyFor } from "@/components/shop/art";
+import { ArtImage, artKeyFor } from "@/components/shop/art";
 import { categoryTree, categoryWithChildren, mapCategory, mapProduct, PRODUCT_COLUMNS, priceLabel, STATUSES, STATUS_VALUES, STOCK, stockLabel } from "@/lib/shop/schema";
 
 export const metadata: Metadata = { title: "Products" };
@@ -109,7 +109,6 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
         </div>
       ) : (
         <div className="overflow-x-auto rounded-xl bg-white shadow-card">
-          <ArtSprite keys={products.filter((p) => !p.images.length).map((p) => artKeyFor(p.category))} />
           <table className="w-full min-w-[760px] text-left text-[13px]">
             <thead className="border-b border-navy-100 bg-navy-50/60 text-navy-600">
               <tr>
@@ -130,7 +129,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/admin/p
                         {p.images[0] ? (
                           <Image src={mediaUrl(p.images[0].key)} alt="" fill sizes="44px" className="object-cover" />
                         ) : (
-                          <ArtUse artKey={artKeyFor(p.category)} className="absolute inset-0 size-full p-0.5" />
+                          <ArtImage artKey={artKeyFor(p.category, p)} className="absolute inset-0 size-full p-0.5" />
                         )}
                       </span>
                       <span className="min-w-0">

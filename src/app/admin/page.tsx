@@ -7,7 +7,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ActivityChart } from "@/components/admin/ActivityChart";
 import { IconAlert, IconCheck, IconChevron, IconExternal } from "@/components/admin/icons";
-import { AddButton, Badge, dateFmt, eyebrow, Flash, PageHeader, Panel, smallButton, StatusPill, textLink } from "@/components/admin/ui";
+import { AddButton, Badge, dateFmt, dateTimeFmt, eyebrow, Flash, PageHeader, Panel, smallButton, StatusPill, textLink } from "@/components/admin/ui";
+import { ENQUIRY_COLUMNS, mapEnquiry } from "@/lib/enquiries/schema";
 import { requireStaff } from "@/lib/auth/dal";
 import { mediaUrl } from "@/lib/media";
 import {
@@ -25,7 +26,7 @@ import {
   type RangeKey,
 } from "@/lib/shop/insights";
 import { categoryPath, categoryRef, mapCategory } from "@/lib/shop/schema";
-import { ArtSprite, ArtUse, artKeyFor } from "@/components/shop/art";
+import { ArtImage, artKeyFor } from "@/components/shop/art";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -41,11 +42,13 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
   const range: RangeKey = typeof sp.range === "string" && sp.range in RANGES ? (sp.range as RangeKey) : "12w";
   const now = requestTime();
 
-  const [{ data, error }, settings, { data: catRows }] = await Promise.all([
+  const [{ data, error }, settings, { data: catRows }, { data: enquiryRows, count: newEnquiries }] = await Promise.all([
     supabase.from("products").select(INSIGHT_COLUMNS).order("updated_at", { ascending: false }).limit(2000),
     supabase.from("shop_settings").select("shop_mode").maybeSingle(),
     supabase.from("product_categories").select("*").order("sort_order").order("name"),
+    supabase.from("enquiries").select(ENQUIRY_COLUMNS, { count: "exact" }).eq("status", "new").order("created_at", { ascending: false }).limit(5),
   ]);
+  const latestEnquiries = (enquiryRows ?? []).map(mapEnquiry);
   const categories = (catRows ?? []).map(mapCategory);
   const rows = (data ?? []) as InsightRow[];
   const live = settings.data?.shop_mode !== "comingSoon";
@@ -182,7 +185,6 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <ArtSprite keys={recent.filter((p) => !p.images?.length).map((p) => artKeyFor(categoryRef(p.category_id, categories)))} />
                 <table className="w-full text-left text-[13px]">
                   <thead className="border-y border-navy-100 bg-navy-50/60 text-navy-600">
                     <tr>
@@ -201,7 +203,7 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
                               {p.images?.[0] ? (
                                 <Image src={mediaUrl(p.images[0].key)} alt="" fill sizes="36px" className="object-cover" />
                               ) : (
-                                <ArtUse artKey={artKeyFor(categoryRef(p.category_id, categories))} className="absolute inset-0 size-full p-0.5" />
+                                <ArtImage artKey={artKeyFor(categoryRef(p.category_id, categories), p)} className="absolute inset-0 size-full p-0.5" />
                               )}
                             </span>
                             <Link href={`/admin/products/${p.id}`} className="truncate font-semibold text-navy-900 after:absolute after:inset-0">{p.name}</Link>
@@ -220,6 +222,28 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
         </div>
 
         <div className="space-y-5">
+          <Panel
+            title="New enquiries"
+            description={newEnquiries ? `${newEnquiries} waiting for a reply.` : "Nothing waiting. Messages and quote requests from the website appear here."}
+            action={<Link href="/admin/enquiries" className={`${textLink} text-[13px]`}>All enquiries</Link>}
+            flush={latestEnquiries.length > 0}
+          >
+            {latestEnquiries.length > 0 && (
+              <ul className="divide-y divide-navy-100 border-t border-navy-100">
+                {latestEnquiries.map((e) => (
+                  <li key={e.id} className="relative px-4 py-2.5 hover:bg-navy-50 md:px-5">
+                    <Link href={`/admin/enquiries/${e.id}`} className="block truncate text-[14px] font-semibold text-navy-900 after:absolute after:inset-0">
+                      {e.name}
+                    </Link>
+                    <span className="block truncate text-[12px] text-navy-600">
+                      {e.kind === "quote" ? `Quote · ${e.productName ?? "product"}` : "Message"} · {dateTimeFmt.format(new Date(e.createdAt))}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+
           <Panel title="Shop page">
             <p className="flex items-center gap-2 text-[14px] font-semibold text-navy-900">
               <span aria-hidden className={`size-2.5 rounded-full ${live && published.length ? "bg-signal" : "bg-navy-300"}`} />
@@ -265,7 +289,6 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
               {[
                 ["Orders and revenue", "with online checkout"],
                 ["Store visits", "with website analytics"],
-                ["Quote requests", "with forms and leads"],
               ].map(([name, when]) => (
                 <li key={name} className="flex items-center justify-between gap-3 py-2">
                   <span className="font-semibold text-navy-800">{name}</span>

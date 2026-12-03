@@ -396,6 +396,11 @@ body:has([data-footer-lead="dusk"]) {
   --sky-4: var(--color-navy-400);
 }
 
+/* Pages that drop the footer skyline (Shop and product pages, owner 2026-12-03) carry [data-no-skyline]. */
+body:has([data-no-skyline]) .footer-skyline {
+  display: none;
+}
+
 /* ScrollStack (React Bits, adapted: src/components/bits/ScrollStack.tsx). Cards flow normally everywhere; they pin
    and stack only where every card fits on one screen (≥1024 × 720, STACK_MEDIA in the component; keep in sync).
    overflow: clip (not hidden) keeps nested sticky elements working. */

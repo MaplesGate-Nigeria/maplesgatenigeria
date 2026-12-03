@@ -23,7 +23,7 @@ export function Footer() {
   return (
     <footer data-chapter className="text-navy-200">
       {/* Silhouette skyline in a dusk sky that deepens from the page white into the footer navy (no hard edge) */}
-      <FooterSkyline className="block h-[clamp(170px,24vw,340px)] w-full" />
+      <FooterSkyline className="footer-skyline block h-[clamp(170px,24vw,340px)] w-full" />
       <div className="tex-grain bg-navy-950">
       <Container className="pt-6 md:pt-8">
         <p className="text-[clamp(2rem,1.3rem+2.6vw,3.5rem)] font-black leading-none tracking-[-0.03em] text-white">

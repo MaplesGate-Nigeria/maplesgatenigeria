@@ -5,7 +5,13 @@
 import type { ReactNode } from "react";
 import { Baobab, Box, GableRoof, Ground, Hut, PanelRow, PowerLine, WindowY } from "@/components/art/iso-kit";
 import { Band, Cyl, Disc, FaceX, FaceY, L, lift, Path, S, type Kit, type V3 } from "./kit";
-import { drillingRig, excavator, fireTruck, scissorLift, towerCrane, tractor, truckMixer } from "./machines";
+import { EARTHMOVING_ART } from "./earthmoving";
+import { EMERGENCY_ART } from "./emergency";
+import { FARM_ART } from "./farm";
+import { INDUSTRIAL_ART } from "./industrial";
+import { LIFTING_ART } from "./lifting";
+import { POWER_ART } from "./power";
+import { drillingRig, excavator, fireTruck, scissorLift, towerCrane, tractor, tractorCab, truckMixer } from "./machines";
 
 export type ArtDef = { label: string; u: number; build: (k: Kit) => ReactNode };
 
@@ -106,37 +112,59 @@ const homeBusinessSolar: ArtDef = {
   },
 };
 
+function pumpingScene(k: Kit, domestic: boolean) {
+  const c = k;
+  const live = k.t.live;
+  const legs: [number, number][] = [[5.4, 0.8], [6.6, 0.8], [5.4, 2.0], [6.6, 2.0]];
+  return keyed([
+    Ground({ ...c, w: 8.2, d: 5.0, thick: 0.35 }),
+    PanelRow({ iso: k.iso, t: k.t, x: 0.5, y: 0.5, len: 3.0, cols: 4 }),
+    PanelRow({ iso: k.iso, t: k.t, x: 0.5, y: 1.7, len: 3.0, cols: 4 }),
+    // live cable from the array to the pump head
+    Path(k, [[3.5, 2.75, 0], [4.2, 2.75, 0], [4.2, 2.45, 0]], 2, { stroke: live, strokeDasharray: "4 5" }),
+    Box({ ...c, x: 4.0, y: 1.95, w: 0.5, d: 0.5, h: 0.45 }),
+    Cyl(k, [4.25, 2.2, 0.45], "z", 0.25, 0.12),
+    // tank stand
+    ...legs.map(([x, y]) => L(k, [x, y, 0], [x, y, 1.6], 1.4)),
+    L(k, [5.4, 2.0, 0.2], [6.6, 2.0, 1.4], 0.9),
+    L(k, [6.6, 0.8, 0.2], [6.6, 2.0, 1.4], 0.9),
+    // pump main up to the tank
+    Path(k, [[4.5, 2.2, 0.3], [5.95, 2.2, 0.3], [5.95, 2.2, 1.66]], 2),
+    Box({ ...c, x: 5.25, y: 0.65, z: 1.6, w: 1.5, d: 1.5, h: 0.12 }),
+    Cyl(k, [6.0, 1.4, 1.72], "z", 1.1, 0.66, { children: <>{Band(k, [6.0, 1.4, 2.08], 0.66, "z")}{Band(k, [6.0, 1.4, 2.45], 0.66, "z")}</> }),
+    ...(domestic
+      ? [
+          // outlet down to a home and a standpipe tap
+          Path(k, [[6.4, 2.05, 1.72], [6.4, 2.05, 0], [6.4, 3.4, 0], [3.4, 3.4, 0]], 1.6),
+          Box({ ...c, x: 1.0, y: 2.9, w: 2.4, d: 1.6, h: 1.1 }),
+          FaceY(k, 1.3, 4.5, 0.35, 0.5, 0.42, k.t.live),
+          FaceY(k, 2.2, 4.5, 0, 0.5, 0.8),
+          GableRoof({ ...c, x: 1.0, y: 2.9, z: 1.1, w: 2.4, d: 1.6, rise: 0.7 }),
+          L(k, [5.0, 3.4, 0], [5.0, 3.4, 0.9], 2.2),
+          Path(k, [[5.0, 3.4, 0.9], [5.25, 3.4, 0.9], [5.25, 3.4, 0.72]], 2),
+          Box({ ...c, x: 4.95, y: 3.25, w: 0.5, d: 0.5, h: 0.08 }),
+        ]
+      : [
+          // outlet down to the field, then drip lines along the crop rows
+          Path(k, [[6.4, 2.05, 1.72], [6.4, 2.05, 0], [6.4, 4.4, 0]], 1.6),
+          ...[3.45, 3.85, 4.25].flatMap((y) => [
+            L(k, [0.9, y, 0], [6.4, y, 0], 1),
+            ...range(1.1, 6.1, 0.5).map((x) => Path(k, [[x - 0.08, y - 0.04, 0.22], [x, y, 0], [x + 0.08, y + 0.04, 0.22]], 1)),
+          ]),
+        ]),
+  ]);
+}
+
 const waterPumping: ArtDef = {
-  label: "Illustration of solar water pumping: panels power a borehole pump that fills a raised tank feeding drip lines in a field.",
+  label: "Illustration of solar water pumping for irrigation: panels power a borehole pump that fills a raised tank feeding drip lines in a field.",
   u: 24,
-  build: (k) => {
-    const c = k;
-    const live = k.t.live;
-    const legs: [number, number][] = [[5.4, 0.8], [6.6, 0.8], [5.4, 2.0], [6.6, 2.0]];
-    return keyed([
-      Ground({ ...c, w: 8.2, d: 5.0, thick: 0.35 }),
-      PanelRow({ iso: k.iso, t: k.t, x: 0.5, y: 0.5, len: 3.0, cols: 4 }),
-      PanelRow({ iso: k.iso, t: k.t, x: 0.5, y: 1.7, len: 3.0, cols: 4 }),
-      // live cable from the array to the pump head
-      Path(k, [[3.5, 2.75, 0], [4.2, 2.75, 0], [4.2, 2.45, 0]], 2, { stroke: live, strokeDasharray: "4 5" }),
-      Box({ ...c, x: 4.0, y: 1.95, w: 0.5, d: 0.5, h: 0.45 }),
-      Cyl(k, [4.25, 2.2, 0.45], "z", 0.25, 0.12),
-      // tank stand
-      ...legs.map(([x, y]) => L(k, [x, y, 0], [x, y, 1.6], 1.4)),
-      L(k, [5.4, 2.0, 0.2], [6.6, 2.0, 1.4], 0.9),
-      L(k, [6.6, 0.8, 0.2], [6.6, 2.0, 1.4], 0.9),
-      // pump main up to the tank
-      Path(k, [[4.5, 2.2, 0.3], [5.95, 2.2, 0.3], [5.95, 2.2, 1.66]], 2),
-      Box({ ...c, x: 5.25, y: 0.65, z: 1.6, w: 1.5, d: 1.5, h: 0.12 }),
-      Cyl(k, [6.0, 1.4, 1.72], "z", 1.1, 0.66, { children: <>{Band(k, [6.0, 1.4, 2.08], 0.66, "z")}{Band(k, [6.0, 1.4, 2.45], 0.66, "z")}</> }),
-      // outlet down to the field, then drip lines along the crop rows
-      Path(k, [[6.4, 2.05, 1.72], [6.4, 2.05, 0], [6.4, 4.4, 0]], 1.6),
-      ...[3.45, 3.85, 4.25].flatMap((y) => [
-        L(k, [0.9, y, 0], [6.4, y, 0], 1),
-        ...range(1.1, 6.1, 0.5).map((x) => Path(k, [[x - 0.08, y - 0.04, 0.22], [x, y, 0], [x + 0.08, y + 0.04, 0.22]], 1)),
-      ]),
-    ]);
-  },
+  build: (k) => pumpingScene(k, false),
+};
+
+const waterPumpingDomestic: ArtDef = {
+  label: "Illustration of solar water pumping for domestic use: panels power a borehole pump that fills a raised tank piped to a home and a standpipe tap.",
+  u: 24,
+  build: (k) => pumpingScene(k, true),
 };
 
 const educationHealthcare: ArtDef = {
@@ -265,6 +293,7 @@ export const ART: Record<string, ArtDef> = {
   "solar-mini-grids": miniGrid,
   "home-business-solar": homeBusinessSolar,
   "solar-water-pumping": waterPumping,
+  "solar-water-pumping-domestic": waterPumpingDomestic,
   "education-healthcare-energy": educationHealthcare,
   "diesel-generators": dieselGenerator,
   "gas-generators": gasGenerator,
@@ -277,6 +306,13 @@ export const ART: Record<string, ArtDef> = {
   tractors: tractor,
   "agricultural-implements": discHarrow,
   generic: crate,
+  ...POWER_ART,
+  ...EARTHMOVING_ART,
+  ...LIFTING_ART,
+  ...INDUSTRIAL_ART,
+  ...EMERGENCY_ART,
+  ...FARM_ART,
+  "tractor-cab": tractorCab,
 };
 
 export const TOP_LEVEL_ART: Record<string, string> = {

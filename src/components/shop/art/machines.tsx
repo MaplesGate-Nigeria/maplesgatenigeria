@@ -18,7 +18,7 @@ const steps = (from: number, to: number, step: number) => {
 };
 
 /** Truck cab, profile along x (front at x1): lower front with grille and lamps, raked windscreen, door glass, mirror. */
-function truckCab(k: Kit, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, opts: { crew?: boolean } = {}) {
+export function truckCab(k: Kit, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, opts: { crew?: boolean } = {}) {
   const zm = z0 + (z1 - z0) * 0.42;
   const profile: [number, number][] = [[x0, z0], [x1, z0], [x1, zm], [x1 - 0.2, z1 - 0.1], [x1 - 0.34, z1], [x0 + 0.05, z1], [x0, z1 - 0.1]];
   const doors = opts.crew ? [x1 - 1.0, x1 - 1.95] : [x1 - 1.0];
@@ -390,57 +390,87 @@ export const fireTruck: ArtDef = {
 // ---------------------------------------------------------------------------------------------------------------
 // Utility tractor (≈75 HP)
 // ---------------------------------------------------------------------------------------------------------------
+type TractorOpts = { cab?: boolean; back?: ReactNode[]; mid?: ReactNode[]; front?: ReactNode[]; ground?: [number, number, number, number] };
+
+/**
+ * Utility tractor (≈75 HP) as a builder: `back` is drawn before the tractor (rear-mounted tools such as a backhoe),
+ * `mid` between the body and the near-side wheels (loader arms, push frames), `front` last (buckets, blades).
+ */
+export function tractorScene(k: Kit, o: TractorOpts = {}) {
+  const c = k;
+  const fender = (y: number) => [
+    Solid(k, Array.from({ length: 14 }, (_, i) => {
+      const a = 0.2 + (i / 13) * (Math.PI - 0.6);
+      return [1.55 + 1.08 * Math.cos(a), 0.92 + 1.08 * Math.sin(a)] as [number, number];
+    }).concat(Array.from({ length: 14 }, (_, i) => {
+      const a = 0.2 + ((13 - i) / 13) * (Math.PI - 0.6);
+      return [1.55 + 0.98 * Math.cos(a), 0.92 + 0.98 * Math.sin(a)] as [number, number];
+    })), y, y + 0.5, { front: k.t.top }),
+    Box({ ...c, x: 2.05, y: y + 0.12, z: 1.82, w: 0.16, d: 0.22, h: 0.12 }),
+  ];
+  const post = (x: number, y: number) => L(k, [x, y, 1.75], [x, y, 2.95], 2.4);
+  // ground plate, optionally offset (x0, y0) so rear-mounted tools stay on it
+  const [gx, gy, gw, gd] = o.ground ?? [0, 0, 7.0, 4.6];
+  const gp = (x: number, y: number, z = 0) => k.iso.p(x + gx, y + gy, z);
+  const giso = { ...k.iso, p: gp, poly: (...l: V3[]) => l.map(([x, y, z]) => gp(x, y, z).join(",")).join(" ") };
+  return keyed([
+    Ground({ ...c, iso: giso, w: gw, d: gd, thick: 0.35 }),
+    ...(o.back ?? []),
+    Tyre(k, 1.55, 0.95, 0.92, 0.5, { chevron: true, nuts: 8 }),
+    Tyre(k, 4.75, 1.2, 0.5, 0.36, { nuts: 6 }),
+    // three-point hitch and PTO at the rear
+    L(k, [0.9, 1.75, 0.75], [0.15, 1.75, 0.5], 2.2),
+    L(k, [0.9, 2.65, 0.75], [0.15, 2.65, 0.5], 2.2),
+    L(k, [0.95, 2.2, 1.35], [0.2, 2.2, 1.2], 2),
+    Cyl(k, [0.55, 2.2, 0.8], "x", 0.35, 0.06),
+    ...fender(1.45),
+    // transmission housing, fuel tank, bonnet with grille, headlamps and front weights
+    Box({ ...c, x: 0.95, y: 1.65, z: 0.55, w: 1.45, d: 1.1, h: 0.75 }),
+    Box({ ...c, x: 2.4, y: 1.75, z: 0.62, w: 0.6, d: 0.9, h: 0.6 }),
+    Solid(k, [[2.4, 0.65], [5.05, 0.65], [5.15, 0.95], [5.05, 1.5], [2.4, 1.6]], 1.78, 2.62),
+    ...steps(3.0, 4.6, 0.16).map((x) => L(k, [x, 2.62, 1.05], [x, 2.62, 1.38], 0.8)),
+    ...steps(0.78, 1.42, 0.08).map((z) => L(k, [5.08, 1.9, z], [5.08, 2.5, z], 0.7)),
+    PolyX(k, [[1.82, 1.2], [1.98, 1.2], [1.98, 1.35], [1.82, 1.35]], 5.08),
+    PolyX(k, [[2.42, 1.2], [2.58, 1.2], [2.58, 1.35], [2.42, 1.35]], 5.08),
+    Box({ ...c, x: 5.05, y: 1.7, z: 0.42, w: 0.3, d: 1.0, h: 0.25 }),
+    ...[0, 1, 2, 3].map((i) => Box({ ...c, x: 5.35, y: 1.7 + i * 0.25, z: 0.38, w: 0.18, d: 0.24, h: 0.38 })),
+    // operator station: seat, wheel, dash; exhaust and pre-cleaner
+    Box({ ...c, x: 1.25, y: 1.9, z: 1.3, w: 0.55, d: 0.6, h: 0.18 }),
+    Solid(k, [[1.12, 1.3], [1.28, 1.3], [1.3, 2.05], [1.12, 2.05]], 1.9, 2.5),
+    Box({ ...c, x: 2.25, y: 1.95, z: 1.3, w: 0.2, d: 0.5, h: 0.45 }),
+    L(k, [2.3, 2.2, 1.6], [2.05, 2.2, 2.0], 1.8),
+    Disc(k, [2.05, 2.2, 2.02], 0.22, "z", "none", 1.6),
+    Cyl(k, [3.6, 1.95, 1.55], "z", o.cab ? 1.55 : 1.1, 0.07),
+    Path(k, [[3.6, 1.95, o.cab ? 3.1 : 2.65], [3.68, 1.95, o.cab ? 3.2 : 2.75], [3.78, 1.95, o.cab ? 3.17 : 2.72]], 2.4),
+    Cyl(k, [3.25, 2.45, 1.55], "z", 0.55, 0.1),
+    // two-post roll frame and canopy, or a full cab
+    ...(o.cab
+      ? [
+          Solid(k, [[0.75, 1.55], [2.75, 1.55], [2.85, 2.2], [2.7, 3.15], [0.8, 3.15], [0.75, 3.0]], 1.5, 2.95, { front: "none" }),
+          GlassY(k, 0.9, 1.75, 1.7, 3.0, 2.95),
+          GlassY(k, 1.85, 2.65, 1.7, 3.0, 2.95),
+          L(k, [1.8, 2.95, 1.6], [1.8, 2.95, 3.1], 2),
+          Pane(k, [2.85, 2.22], [2.7, 3.12], 1.5, 2.95, 0.08),
+          Box({ ...c, x: 0.65, y: 1.4, z: 3.15, w: 2.3, d: 1.65, h: 0.14 }),
+          Disc(k, [2.7, 2.95, 2.6], 0.06, "y", k.t.live, 0.6),
+        ]
+      : [post(0.95, 1.45), post(0.95, 2.95), Box({ ...c, x: 0.7, y: 1.35, z: 2.95, w: 1.95, d: 1.75, h: 0.12 })]),
+    ...(o.mid ?? []),
+    ...fender(2.95),
+    Tyre(k, 1.55, 2.95, 0.92, 0.5, { chevron: true, nuts: 8 }),
+    Tyre(k, 4.75, 2.75, 0.5, 0.36, { nuts: 6 }),
+    ...(o.front ?? []),
+  ]);
+}
+
 export const tractor: ArtDef = {
   label: "Illustration of a utility tractor: lugged rear tyres, bonnet with grille and front weights, two-post roll frame with canopy, three-point hitch and upright exhaust.",
   u: 24,
-  build: (k) => {
-    const c = k;
-    const fender = (y: number) => [
-      Solid(k, Array.from({ length: 14 }, (_, i) => {
-        const a = 0.2 + (i / 13) * (Math.PI - 0.6);
-        return [1.55 + 1.08 * Math.cos(a), 0.92 + 1.08 * Math.sin(a)] as [number, number];
-      }).concat(Array.from({ length: 14 }, (_, i) => {
-        const a = 0.2 + ((13 - i) / 13) * (Math.PI - 0.6);
-        return [1.55 + 0.98 * Math.cos(a), 0.92 + 0.98 * Math.sin(a)] as [number, number];
-      })), y, y + 0.5, { front: k.t.top }),
-      Box({ ...c, x: 2.05, y: y + 0.12, z: 1.82, w: 0.16, d: 0.22, h: 0.12 }),
-    ];
-    const post = (x: number, y: number) => L(k, [x, y, 1.75], [x, y, 2.95], 2.4);
-    return keyed([
-      Ground({ ...c, w: 7.0, d: 4.6, thick: 0.35 }),
-      Tyre(k, 1.55, 0.95, 0.92, 0.5, { chevron: true, nuts: 8 }),
-      Tyre(k, 4.75, 1.2, 0.5, 0.36, { nuts: 6 }),
-      // three-point hitch and PTO at the rear
-      L(k, [0.9, 1.75, 0.75], [0.15, 1.75, 0.5], 2.2),
-      L(k, [0.9, 2.65, 0.75], [0.15, 2.65, 0.5], 2.2),
-      L(k, [0.95, 2.2, 1.35], [0.2, 2.2, 1.2], 2),
-      Cyl(k, [0.55, 2.2, 0.8], "x", 0.35, 0.06),
-      ...fender(1.45),
-      // transmission housing, fuel tank, bonnet with grille, headlamps and front weights
-      Box({ ...c, x: 0.95, y: 1.65, z: 0.55, w: 1.45, d: 1.1, h: 0.75 }),
-      Box({ ...c, x: 2.4, y: 1.75, z: 0.62, w: 0.6, d: 0.9, h: 0.6 }),
-      Solid(k, [[2.4, 0.65], [5.05, 0.65], [5.15, 0.95], [5.05, 1.5], [2.4, 1.6]], 1.78, 2.62),
-      ...steps(3.0, 4.6, 0.16).map((x) => L(k, [x, 2.62, 1.05], [x, 2.62, 1.38], 0.8)),
-      ...steps(0.78, 1.42, 0.08).map((z) => L(k, [5.08, 1.9, z], [5.08, 2.5, z], 0.7)),
-      PolyX(k, [[1.82, 1.2], [1.98, 1.2], [1.98, 1.35], [1.82, 1.35]], 5.08),
-      PolyX(k, [[2.42, 1.2], [2.58, 1.2], [2.58, 1.35], [2.42, 1.35]], 5.08),
-      Box({ ...c, x: 5.05, y: 1.7, z: 0.42, w: 0.3, d: 1.0, h: 0.25 }),
-      ...[0, 1, 2, 3].map((i) => Box({ ...c, x: 5.35, y: 1.7 + i * 0.25, z: 0.38, w: 0.18, d: 0.24, h: 0.38 })),
-      // operator station: seat, wheel, dash; exhaust and pre-cleaner; roll frame and canopy
-      Box({ ...c, x: 1.25, y: 1.9, z: 1.3, w: 0.55, d: 0.6, h: 0.18 }),
-      Solid(k, [[1.12, 1.3], [1.28, 1.3], [1.3, 2.05], [1.12, 2.05]], 1.9, 2.5),
-      Box({ ...c, x: 2.25, y: 1.95, z: 1.3, w: 0.2, d: 0.5, h: 0.45 }),
-      L(k, [2.3, 2.2, 1.6], [2.05, 2.2, 2.0], 1.8),
-      Disc(k, [2.05, 2.2, 2.02], 0.22, "z", "none", 1.6),
-      Cyl(k, [3.6, 1.95, 1.55], "z", 1.1, 0.07),
-      Path(k, [[3.6, 1.95, 2.65], [3.68, 1.95, 2.75], [3.78, 1.95, 2.72]], 2.4),
-      Cyl(k, [3.25, 2.45, 1.55], "z", 0.55, 0.1),
-      post(0.95, 1.45),
-      post(0.95, 2.95),
-      Box({ ...c, x: 0.7, y: 1.35, z: 2.95, w: 1.95, d: 1.75, h: 0.12 }),
-      ...fender(2.95),
-      Tyre(k, 1.55, 2.95, 0.92, 0.5, { chevron: true, nuts: 8 }),
-      Tyre(k, 4.75, 2.75, 0.5, 0.36, { nuts: 6 }),
-    ]);
-  },
+  build: (k) => tractorScene(k),
+};
+
+export const tractorCab: ArtDef = {
+  label: "Illustration of a cab tractor: lugged rear tyres, bonnet with grille and front weights, a glazed four-post cab, three-point hitch and upright exhaust.",
+  u: 24,
+  build: (k) => tractorScene(k, { cab: true }),
 };

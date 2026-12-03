@@ -2,9 +2,8 @@
 // owner's concept (art-direction/concepts/about page.png, a capture of the live Contact page).
 // · Testimonials removed (owner decision): the live section repeats one identical quote under three stock avatars,
 //   so it is not verifiable proof.
-// · The form is a front-end DUMMY for now (owner decision): it validates and shows a clear "preview" notice but
-//   sends nothing. It will be wired to our own form backend (Supabase) + Resend (with Turnstile and rate limiting) when the
-//   backend lands. See docs/DECISIONS.md.
+// · The form is live (2026-12-03): submissions are stored as enquiries in the admin and every admin is emailed
+//   (src/app/(site)/actions.ts). See docs/DECISIONS.md.
 // Edits: typos/grammar and vague buttons only (originals noted).
 
 export const contactPage = {

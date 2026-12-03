@@ -7,10 +7,10 @@
 import Image from "next/image";
 import { useActionState, useId, useState, useTransition, type FormEvent } from "react";
 import { saveProduct, type ActionState } from "@/app/admin/actions";
-import { artKeyFor, IllustrationTag, ProductArt } from "@/components/shop/art";
+import { ArtImage, IllustrationTag } from "@/components/shop/art/image";
+import { productArtKey } from "@/components/shop/art/rules";
 import { mediaUrl } from "@/lib/media";
 import {
-  categoryRef,
   categoryTree,
   slugify,
   STATUSES,
@@ -24,9 +24,10 @@ import {
 import { MediaUploadError, uploadFile, uploadImage } from "./upload";
 import { errorText, FieldError, Flash, hint, inkButton, input, label, Panel, select, smallButton } from "./ui";
 
-type Props = { product?: Product; categories: Category[] };
+// categoryArt: each category id's fallback drawing, worked out on the server (see categoryArtKeys).
+type Props = { product?: Product; categories: Category[]; categoryArt: Record<string, string> };
 
-export function ProductForm({ product, categories }: Props) {
+export function ProductForm({ product, categories, categoryArt }: Props) {
   const [state, formAction] = useActionState<ActionState, FormData>(saveProduct, null);
   const [pending, startTransition] = useTransition();
   const id = useId();
@@ -173,11 +174,11 @@ export function ProductForm({ product, categories }: Props) {
           </div>
         </Panel>
 
-        <Panel title="Photos" description="(Optional. JPEG, PNG, WebP or AVIF, up to 12. Large photos are resized before upload. The first photo is the cover. Without photos, the shop shows the category's illustration, labelled as one.)">
+        <Panel title="Photos" description="(Optional. JPEG, PNG, WebP or AVIF, up to 12. Large photos are resized before upload. The first photo is the cover. Without photos, the shop shows a drawing of this type of product, labelled as an illustration.)">
           {images.length === 0 && (
             <div className="mb-5 flex flex-wrap items-center gap-4 rounded-lg bg-navy-50 p-3">
               <div className="relative aspect-4/3 w-40 shrink-0 overflow-hidden rounded-md bg-paper shadow-[inset_0_0_0_1px_var(--color-navy-100)]">
-                <ProductArt artKey={artKeyFor(categoryRef(categoryId || null, categories))} decorative className="absolute inset-0 size-full p-2" />
+                <ArtImage artKey={productArtKey({ name, slug }) ?? categoryArt[categoryId] ?? "generic"} eager className="absolute inset-0 size-full p-2" />
                 <IllustrationTag className="bottom-1 left-1" />
               </div>
               <p className="min-w-0 flex-1 text-[13px] leading-relaxed text-navy-700">

@@ -8,6 +8,7 @@ import { z } from "zod";
 import { requireSignedInStaff } from "@/lib/auth/dal";
 import { isStaffRole } from "@/lib/auth/roles";
 import { clientIp, rateLimit } from "@/lib/ratelimit";
+import { verifyTurnstile } from "@/lib/turnstile";
 import { safeNext, siteUrl } from "@/lib/site-url";
 import { createClient } from "@/lib/supabase/server";
 
@@ -18,6 +19,10 @@ const TOO_MANY = "Too many attempts. Wait a few minutes, then try again.";
 // ---------------------------------------------------------------------------------------------------------------
 // Sign in
 // ---------------------------------------------------------------------------------------------------------------
+// Cloudflare Turnstile on the password sign-in and the reset request (owner, 2026-12-03). The widget adds this field.
+const BOT_CHECK = "We couldn't confirm you're not a bot. Wait for the security check to finish, then try again.";
+const turnstileToken = (formData: FormData) => String(formData.get("cf-turnstile-response") ?? "") || null;
+
 const credentials = z.object({
   email: z.email().max(254),
   password: z.string().min(1).max(200),
@@ -30,6 +35,7 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
 
   const ip = await clientIp();
   if (!(await rateLimit("signin-ip", ip, 20, 600)) || !(await rateLimit("signin-email", email, 8, 600))) return { error: TOO_MANY };
+  if (!(await verifyTurnstile(turnstileToken(formData), ip))) return { error: BOT_CHECK };
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -49,6 +55,7 @@ export async function signIn(_prev: FormState, formData: FormData): Promise<Form
 }
 
 export async function signInWithGoogle(): Promise<FormState> {
+  if (!(await rateLimit("google-ip", await clientIp(), 20, 600))) return { error: TOO_MANY };
   // Supabase lists enabled providers publicly; check first so a disabled provider gives a clear message here
   // rather than a raw JSON error page.
   try {
@@ -80,6 +87,7 @@ export async function requestPasswordReset(_prev: FormState, formData: FormData)
 
   const ip = await clientIp();
   if (!(await rateLimit("reset-ip", ip, 10, 3600)) || !(await rateLimit("reset-email", email.data, 3, 3600))) return { error: TOO_MANY };
+  if (!(await verifyTurnstile(turnstileToken(formData), ip))) return { error: BOT_CHECK };
 
   const supabase = await createClient();
   await supabase.auth.resetPasswordForEmail(email.data, { redirectTo: siteUrl("/auth/callback?next=/update-password") });
@@ -99,6 +107,7 @@ export async function updatePassword(_prev: FormState, formData: FormData): Prom
   const { supabase, claims } = await requireSignedInStaff();
   const parsed = newPassword.safeParse({ name: formData.get("name"), password: formData.get("password"), confirm: formData.get("confirm") });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the password." };
+  if (!(await rateLimit("set-password", claims.sub, 10, 600))) return { error: TOO_MANY };
 
   // Staff who already have an authenticator must confirm a code before changing the password.
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -123,7 +132,8 @@ export async function updatePassword(_prev: FormState, formData: FormData): Prom
 export type EnrollResult = { factorId: string; qr: string; secret: string } | { error: string };
 
 export async function enrollTotp(): Promise<EnrollResult> {
-  const { supabase } = await requireSignedInStaff();
+  const { supabase, claims } = await requireSignedInStaff();
+  if (!(await rateLimit("mfa-enroll", claims.sub, 10, 600))) return { error: TOO_MANY };
   const { data: factors } = await supabase.auth.mfa.listFactors();
   if ((factors?.totp ?? []).some((f) => f.status === "verified")) redirect("/mfa/verify");
 

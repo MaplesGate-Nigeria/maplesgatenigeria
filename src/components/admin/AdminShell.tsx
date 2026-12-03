@@ -11,7 +11,7 @@ import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps 
 import { IconMenu } from "@/components/ui/icons";
 import { ROLE_LABEL, type StaffRole } from "@/lib/auth/roles";
 import type { StaffUser } from "@/lib/auth/dal";
-import { IconExternal, IconFolder, IconHome, IconSearch, IconStore, IconTag, IconUsers } from "./icons";
+import { IconExternal, IconFolder, IconHome, IconInbox, IconSearch, IconStore, IconTag, IconUsers } from "./icons";
 import { SignOutButton } from "./SignOutButton";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
@@ -19,6 +19,7 @@ type Item = { href: string; label: string; icon: Icon; roles: StaffRole[]; exact
 
 const MAIN: Item[] = [
   { href: "/admin", label: "Home", icon: IconHome, roles: ["admin", "editor"], exact: true },
+  { href: "/admin/enquiries", label: "Enquiries", icon: IconInbox, roles: ["admin", "editor"] },
   {
     href: "/admin/products",
     label: "Products",
