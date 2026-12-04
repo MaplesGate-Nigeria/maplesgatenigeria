@@ -1,7 +1,8 @@
 "use client";
 
-// Product editor. Designed blocks only: text fields, a spec table, a photo gallery and a PDF datasheet. No colour
-// pickers, custom CSS or raw HTML (CLAUDE.md → CMS).
+// Product editor. Designed blocks only: text fields, a spec table, a photo gallery, a PDF for the product page's
+// Technical documentation section and, for generators, a kVA power rating. No colour pickers, custom CSS or raw HTML
+// (CLAUDE.md → CMS).
 // Submitted with startTransition rather than <form action>, so React doesn't reset the fields when the server sends
 // back validation errors.
 import Image from "next/image";
@@ -9,8 +10,10 @@ import { useActionState, useId, useState, useTransition, type FormEvent } from "
 import { saveProduct, type ActionState } from "@/app/admin/actions";
 import { ArtImage, IllustrationTag } from "@/components/shop/art/image";
 import { productArtKey } from "@/components/shop/art/rules";
-import { mediaUrl } from "@/lib/media";
+import { mediaUrl, PDF_UPLOAD_MAX } from "@/lib/media";
+import { takesKva } from "@/lib/shop/kva";
 import {
+  categoryRef,
   categoryTree,
   slugify,
   STATUSES,
@@ -47,6 +50,7 @@ export function ProductForm({ product, categories, categoryArt }: Props) {
   const [uploading, setUploading] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const tree = categoryTree(categories);
+  const rated = takesKva(categoryRef(categoryId, categories));
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -79,12 +83,12 @@ export function ProductForm({ product, categories, categoryArt }: Props) {
   const addDatasheet = async (file: File | undefined) => {
     if (!file) return;
     setUploadError(null);
-    setUploading("Uploading datasheet…");
+    setUploading(file.size > 4 * 1024 * 1024 ? "Uploading PDF (large files take a little longer)…" : "Uploading PDF…");
     try {
       const up = await uploadFile(file, "datasheet");
       setDatasheet({ key: up.key, name: file.name.replace(/\.pdf$/i, "").slice(0, 120) || "Datasheet", size: up.size });
     } catch (err) {
-      setUploadError(err instanceof MediaUploadError ? err.message : "Couldn't upload the datasheet.");
+      setUploadError(err instanceof MediaUploadError ? err.message : "Couldn't upload the PDF.");
     }
     setUploading(null);
   };
@@ -257,12 +261,15 @@ export function ProductForm({ product, categories, categoryArt }: Props) {
           {fe.specs && <p className={errorText}>{fe.specs}</p>}
         </Panel>
 
-        <Panel title="Datasheet" description="(Optional PDF, up to 4MB, offered as a download on the product page.)">
+        <Panel
+          title="Technical documentation"
+          description={`(Optional PDF datasheet, up to ${PDF_UPLOAD_MAX / 1024 / 1024}MB. Shown under “Technical documentation” on the product page, with a quote button below it. Without a PDF, that section offers the quote button alone.)`}
+        >
           {datasheet ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-navy-50 px-4 py-3 shadow-[inset_0_0_0_1px_var(--color-navy-100)]">
               <div className="min-w-0">
                 <input
-                  aria-label="Datasheet title"
+                  aria-label="Download label"
                   value={datasheet.name}
                   maxLength={120}
                   onChange={(e) => setDatasheet({ ...datasheet, name: e.target.value })}
@@ -366,6 +373,42 @@ export function ProductForm({ product, categories, categoryArt }: Props) {
               </p>
               <FieldError id={`${id}-categoryId-err`} message={fe.categoryId} />
             </div>
+            {rated && (
+              <fieldset>
+                <legend className={label}>Power rating (kVA)</legend>
+                <div className="mt-1.5 grid grid-cols-2 gap-2">
+                  <div>
+                    <label htmlFor={`${id}-kvaMin`} className="text-[13px] text-navy-700">From</label>
+                    <input
+                      id={`${id}-kvaMin`}
+                      name="kvaMin"
+                      inputMode="decimal"
+                      pattern="[0-9.,\s]*"
+                      defaultValue={product?.kvaMin ?? ""}
+                      placeholder="(e.g. 10)"
+                      className={`${input} mt-1 tabular-nums`}
+                      {...err("kvaMin")}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor={`${id}-kvaMax`} className="text-[13px] text-navy-700">To</label>
+                    <input
+                      id={`${id}-kvaMax`}
+                      name="kvaMax"
+                      inputMode="decimal"
+                      pattern="[0-9.,\s]*"
+                      defaultValue={product?.kvaMax != null && product.kvaMax !== product.kvaMin ? product.kvaMax : ""}
+                      placeholder="(e.g. 2000)"
+                      className={`${input} mt-1 tabular-nums`}
+                      {...err("kvaMax")}
+                    />
+                  </div>
+                </div>
+                <p className={hint}>(Filters this product on the shop&apos;s kVA slider. One model: fill in From only, e.g. 200. A range of sizes: From and To, e.g. 10 to 2000. Leave both blank if it isn&apos;t rated yet.)</p>
+                <FieldError id={`${id}-kvaMin-err`} message={fe.kvaMin} />
+                <FieldError id={`${id}-kvaMax-err`} message={fe.kvaMax} />
+              </fieldset>
+            )}
             <div>
               <label htmlFor={`${id}-brand`} className={label}>Brand</label>
               <input id={`${id}-brand`} name="brand" maxLength={80} defaultValue={product?.brand ?? ""} placeholder="(optional: manufacturer, e.g. Perkins, Jinko, Mikano)" className={input} />

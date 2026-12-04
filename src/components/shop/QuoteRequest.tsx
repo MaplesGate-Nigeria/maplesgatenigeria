@@ -5,6 +5,8 @@
 // the submitQuote server action (src/app/(site)/actions.ts): stored as an enquiry in the admin, every admin emailed.
 // Built on the native <dialog> (focus trap, Esc to close, inert page behind). Paper surface with navy ink; the
 // backdrop is a dim layer, not a navy surface. Honeypot + Turnstile + rate limiting on the server.
+// openOnHash: the shop cards' "Enquire" button links to /shop/<slug>#enquire; the instance with this flag opens itself
+// on arrival and drops the hash, so a reload or the back button doesn't reopen it.
 import { useActionState, useEffect, useId, useRef, useState, useTransition, type FormEvent } from "react";
 import { submitQuote } from "@/app/(site)/actions";
 import { Turnstile } from "@/components/site/Turnstile";
@@ -17,7 +19,7 @@ const input =
   "mt-1.5 block w-full rounded-[10px] bg-paper px-3.5 py-2.5 text-[16px] text-ink shadow-[inset_0_0_0_1.5px_var(--color-navy-300)] placeholder:text-navy-400 focus:shadow-[inset_0_0_0_2px_var(--color-navy-900)] focus:outline-none aria-invalid:shadow-[inset_0_0_0_2px_var(--color-signal-ink)]";
 const optional = <span className="font-normal text-navy-600"> (optional)</span>;
 
-export function QuoteRequest({ product }: { product: { slug: string; name: string } }) {
+export function QuoteRequest({ product, openOnHash = false }: { product: { slug: string; name: string }; openOnHash?: boolean }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const id = useId();
   const [state, action, pending] = useActionState<EnquiryState, FormData>(submitQuote, null);
@@ -32,6 +34,13 @@ export function QuoteRequest({ product }: { product: { slug: string; name: strin
 
   const open = () => dialogRef.current?.showModal();
   const close = () => dialogRef.current?.close();
+
+  useEffect(() => {
+    if (!openOnHash || window.location.hash !== "#enquire") return;
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    document.documentElement.style.overflow = "hidden";
+    dialogRef.current?.showModal();
+  }, [openOnHash]);
 
   // Keep the page from scrolling behind the open modal.
   useEffect(() => {

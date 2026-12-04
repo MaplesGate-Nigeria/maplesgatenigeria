@@ -1,13 +1,44 @@
 // Browser side of product uploads: shrink photos to ≤2400px WebP (JPEG where the browser can't encode WebP), then
-// post them to /admin/api/upload, which checks the real file type and stores it in R2.
+// post them to /admin/api/upload, which checks the real file type and stores it in R2. PDF datasheets over 4MB (up to
+// 20MB) can't pass through the server, so they go straight to R2 on a presigned URL (uploadLargePdf).
+import { PDF_UPLOAD_MAX, SERVER_UPLOAD_MAX as MAX_BYTES } from "@/lib/media";
+
 const MAX_EDGE = 2400;
-const MAX_BYTES = 4 * 1024 * 1024;
 
 export class MediaUploadError extends Error {}
 
 type Uploaded = { key: string; url: string; size: number };
 
+async function postJson<T>(body: unknown): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch("/admin/api/upload/direct", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  } catch {
+    throw new MediaUploadError("The upload didn't reach the server. Check your connection and try again.");
+  }
+  const json = (await res.json().catch(() => ({}))) as T & { error?: string };
+  if (!res.ok) throw new MediaUploadError(json.error ?? "The upload failed. Try again.");
+  return json;
+}
+
+async function uploadLargePdf(file: Blob): Promise<Uploaded> {
+  const { key, url } = await postJson<{ key: string; url: string }>({ step: "start", size: file.size });
+  let put: Response;
+  try {
+    put = await fetch(url, { method: "PUT", body: file, headers: { "content-type": "application/pdf" } });
+  } catch {
+    // A network error here is usually the bucket's CORS rule missing (docs/SETUP.md → R2 CORS for large PDFs).
+    throw new MediaUploadError("Couldn't send the PDF to storage. PDFs over 4MB need the storage upload rule set up; smaller ones upload normally.");
+  }
+  if (!put.ok) throw new MediaUploadError("Storage didn't accept the PDF. Try again in a moment.");
+  return postJson<Uploaded>({ step: "finish", key });
+}
+
 export async function uploadFile(file: Blob, purpose: "image" | "datasheet", filename = "upload"): Promise<Uploaded> {
+  if (purpose === "datasheet" && file.size > MAX_BYTES) {
+    if (file.size > PDF_UPLOAD_MAX) throw new MediaUploadError(`That PDF is over ${PDF_UPLOAD_MAX / 1024 / 1024}MB. Use a smaller one.`);
+    return uploadLargePdf(file);
+  }
   if (file.size > MAX_BYTES) throw new MediaUploadError("That file is over 4MB. Use a smaller one.");
   const body = new FormData();
   body.set("file", file, filename);

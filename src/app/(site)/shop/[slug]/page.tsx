@@ -1,5 +1,6 @@
-// Product page: gallery, price (or "Price on request"), availability, description, spec table and datasheet, with a
-// quote request as the main action (checkout is a later phase). Static, and refreshed when an editor saves.
+// Product page: gallery, price (or "Price on request"), availability, power rating (generators), description, spec
+// table and a Technical documentation section (the PDF datasheet, then a quote button below it; owner, 2026-12-04),
+// with a quote request as the main action (checkout is a later phase). Static, and refreshed when an editor saves.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -11,6 +12,7 @@ import { QuoteRequest } from "@/components/shop/QuoteRequest";
 import { PageBanner, shopPhoto } from "@/components/site/PageBanner";
 import { site } from "@/content/site";
 import { mediaUrl } from "@/lib/media";
+import { kvaLabel } from "@/lib/shop/kva";
 import { getPublishedProduct, getPublishedProducts, getShopMode } from "@/lib/shop/queries";
 import { paragraphs, priceLabel, stockLabel } from "@/lib/shop/schema";
 import { siteUrl } from "@/lib/site-url";
@@ -52,6 +54,7 @@ export default async function ProductPage({ params }: PageProps<"/shop/[slug]">)
   if (!product) notFound();
   const p = product;
   const art = artKeyFor(p.category, p);
+  const rating = kvaLabel(p.kvaMin, p.kvaMax);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -96,10 +99,16 @@ export default async function ProductPage({ params }: PageProps<"/shop/[slug]">)
               <span aria-hidden className={`size-2.5 rounded-full ${p.stockStatus === "out_of_stock" ? "bg-navy-300" : "bg-signal"}`} />
               {stockLabel(p.stockStatus)}
             </p>
+            {rating && (
+              <p className="mt-2 text-[15px] text-navy-800">
+                <span className="font-mono text-[12px] uppercase tracking-[0.12em] text-navy-600">Power rating</span>{" "}
+                <span className="font-semibold tabular-nums text-navy-900">{rating}</span>
+              </p>
+            )}
             {p.summary && <p className="mt-6 text-lede text-navy-800">{p.summary}</p>}
 
             <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
-              <QuoteRequest product={{ slug: p.slug, name: p.name }} />
+              <QuoteRequest product={{ slug: p.slug, name: p.name }} openOnHash />
               <a
                 href={`${site.whatsappHref}?text=${encodeURIComponent(`Hello Maplesgate, I'd like a quote for: ${p.name}`)}`}
                 target="_blank"
@@ -112,19 +121,9 @@ export default async function ProductPage({ params }: PageProps<"/shop/[slug]">)
             </div>
 
             {p.datasheet && (
-              <a
-                href={mediaUrl(p.datasheet.key)}
-                target="_blank"
-                rel="noopener"
-                className="group mt-8 flex items-center justify-between gap-4 border-y border-navy-300 py-4"
-              >
-                <span>
-                  <span className="block text-[16px] font-bold text-navy-900 group-hover:text-signal-ink">{p.datasheet.name}</span>
-                  <span className="block font-mono text-[12px] uppercase tracking-[0.1em] text-navy-600">
-                    Datasheet · PDF · {(p.datasheet.size / 1024 / 1024).toFixed(1)}MB
-                  </span>
-                </span>
-                <IconArrow className="size-5 rotate-90 text-signal-ink" />
+              <a href="#technical-documentation" className="group mt-6 inline-flex items-center gap-2 text-[15px] font-semibold text-navy-800 hover:text-signal-ink">
+                Technical sheet (PDF)
+                <IconArrow className="size-4 rotate-90 transition-transform group-hover:translate-y-0.5 motion-reduce:transition-none" />
               </a>
             )}
           </div>
@@ -160,6 +159,44 @@ export default async function ProductPage({ params }: PageProps<"/shop/[slug]">)
             )}
           </Container>
         )}
+
+        {/* Technical documentation: the PDF when there is one, then the quote button below it (owner, 2026-12-04). */}
+        <div id="technical-documentation" className="scroll-mt-24">
+          <Container className="grid gap-10 border-t border-navy-200 py-16 md:py-20 lg:grid-cols-12 lg:gap-16">
+            <div className="lg:col-span-4">
+              <h2 className="text-h3 font-bold text-navy-900">Technical documentation</h2>
+              <p className="mt-4 max-w-[44ch] text-[16px] leading-relaxed text-navy-700">
+                {p.datasheet
+                  ? "The technical sheet for this product, as a PDF. It opens in a new tab."
+                  : "No technical sheet is published for this product yet. Ask for one in your quote request."}
+              </p>
+            </div>
+            <div className="lg:col-span-8">
+              {p.datasheet && (
+                <a
+                  href={mediaUrl(p.datasheet.key)}
+                  target="_blank"
+                  rel="noopener"
+                  className="group flex items-center justify-between gap-6 border-y-[1.5px] border-navy-900 py-5"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-[18px] font-bold text-navy-900 group-hover:text-signal-ink">{p.datasheet.name}</span>
+                    <span className="mt-1 block font-mono text-[12px] uppercase tracking-[0.1em] text-navy-600">
+                      Datasheet · PDF · {(p.datasheet.size / 1024 / 1024).toFixed(1)}MB
+                    </span>
+                  </span>
+                  <span className="inline-flex shrink-0 items-center gap-2 text-[15px] font-semibold text-signal-ink">
+                    Download
+                    <IconArrow className="size-5 rotate-90 transition-transform group-hover:translate-y-0.5 motion-reduce:transition-none" />
+                  </span>
+                </a>
+              )}
+              <div className={p.datasheet ? "mt-8" : ""}>
+                <QuoteRequest product={{ slug: p.slug, name: p.name }} />
+              </div>
+            </div>
+          </Container>
+        </div>
 
         <Container className="pb-20">
           <Link href="/shop" className="group inline-flex items-center gap-2 text-[15px] font-semibold text-navy-800 hover:text-signal-ink">

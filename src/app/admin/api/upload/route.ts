@@ -1,14 +1,13 @@
 // Product media upload: the browser shrinks images first (≤2400px WebP), then posts them here. The server checks the
 // session and role, verifies the file's real type from its first bytes (not the name or the browser's claim), and
-// writes it to R2 under a random key. Files are capped at 4MB to stay under Vercel's 4.5MB request limit.
+// writes it to R2 under a random key. Files are capped at 4MB to stay under Vercel's 4.5MB request limit; bigger PDF
+// datasheets (up to 20MB) go straight to R2 through /admin/api/upload/direct.
 import { randomUUID } from "node:crypto";
 import { getStaff } from "@/lib/auth/dal";
 import { CATALOG_ROLES } from "@/lib/auth/roles";
-import { mediaUrl } from "@/lib/media";
+import { mediaUrl, SERVER_UPLOAD_MAX as MAX_BYTES } from "@/lib/media";
 import { rateLimit } from "@/lib/ratelimit";
 import { putObject } from "@/lib/r2";
-
-const MAX_BYTES = 4 * 1024 * 1024;
 
 type Kind = { ext: string; mime: string };
 

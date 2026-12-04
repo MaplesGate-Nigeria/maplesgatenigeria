@@ -24,7 +24,9 @@ const FIELD_LABEL: Record<string, string> = {
   stockStatus: "Availability",
   specs: "Specifications",
   images: "Photos",
-  datasheet: "Datasheet",
+  datasheet: "Technical documentation",
+  kvaMin: "Power rating (from)",
+  kvaMax: "Power rating (to)",
   seoTitle: "Page title",
   seoDescription: "Search description",
 };
@@ -48,9 +50,19 @@ function json(formData: FormData, name: string) {
   }
 }
 
+/** "1,250" or "12.5 kVA" → 1250 / 12.5 (to one decimal); blank → null; anything else → NaN, which zod rejects. */
+function kva(raw: string) {
+  const v = raw.replace(/[,\s]|kva/gi, "");
+  return v === "" ? null : Math.round(Number(v) * 10) / 10;
+}
+
 function readProduct(formData: FormData) {
   const str = (k: string) => String(formData.get(k) ?? "");
   const price = str("priceNgn").replace(/[,\s₦]/g, "");
+  // The rating fields are only on the form for generator categories; absent means "not rated". "From" alone is a
+  // single model (from = to).
+  const kvaMin = kva(str("kvaMin"));
+  const kvaMax = kva(str("kvaMax")) ?? kvaMin;
   return productInput.safeParse({
     name: str("name"),
     slug: str("slug"),
@@ -66,6 +78,8 @@ function readProduct(formData: FormData) {
     specs: z.array(specSchema).catch([]).parse(json(formData, "specs") ?? []),
     images: z.array(imageSchema).catch([]).parse(json(formData, "images") ?? []),
     datasheet: datasheetSchema.nullable().catch(null).parse(json(formData, "datasheet")),
+    kvaMin,
+    kvaMax,
     seoTitle: str("seoTitle"),
     seoDescription: str("seoDescription"),
   });
@@ -87,6 +101,8 @@ function toRow(p: ProductInput) {
     specs: p.specs,
     images: p.images,
     datasheet: p.datasheet,
+    kva_min: p.kvaMin,
+    kva_max: p.kvaMax,
     seo_title: p.seoTitle,
     seo_description: p.seoDescription,
   };

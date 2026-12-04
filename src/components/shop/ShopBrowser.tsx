@@ -12,11 +12,21 @@
 // how many cards a page holds (50 at most). Page and page size live in the query string (?page=2&show=36), the
 // category in the hash, so every view can be shared and back/forward steps through them. Cards on other pages are
 // hidden, not removed, so their lazy images never load until shown.
+// kVA slider (owner, 2026-12-04): on Power Generating Sets, Diesel Generators and Gas Generators a power-rating range
+// slider sits above the grid. A product shows when its kVA range overlaps the chosen one; unrated products show only
+// while the slider spans everything. The range lives in the query (?kva=20-500) and is dropped on other categories.
+import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { KvaRange } from "@/components/shop/KvaRange";
 import { IconArrow } from "@/components/ui/icons";
+import { formatKva, KVA_CATEGORY_SLUGS, KVA_STEPS, kvaOverlaps } from "@/lib/shop/kva";
 
 export type ShopCategory = { slug: string; label: string; count: number; children: { slug: string; label: string; count: number }[] };
-export type ShopItem = { id: string; top: string; sub: string | null; card: ReactNode };
+/** kva: the product's power rating range in kVA, or null when it isn't rated. */
+export type ShopItem = { id: string; top: string; sub: string | null; kva: readonly [number, number] | null; card: ReactNode };
+type Range = [number, number];
+
+const KVA_SLUGS: readonly string[] = KVA_CATEGORY_SLUGS;
 
 const ALL = "";
 const SIZES = [12, 24, 36, 50] as const;
@@ -44,8 +54,22 @@ function Chevron({ open, className = "" }: { open: boolean; className?: string }
   );
 }
 
+/** Slider stops: the standard sizes, plus a stop for any rated product outside them. */
+function stopsFor(items: ShopItem[]) {
+  const rated = items.flatMap((it) => (it.kva ? [it.kva[0], it.kva[1]] : []));
+  const lowest = Math.min(...rated);
+  const highest = Math.max(...rated);
+  return [...(lowest < KVA_STEPS[0] ? [lowest] : []), ...KVA_STEPS, ...(highest > KVA_STEPS[KVA_STEPS.length - 1] ? [highest] : [])];
+}
+
+/** Index of the stop nearest to a kVA value. */
+const nearest = (steps: number[], v: number) => steps.reduce((best, s, i) => (Math.abs(s - v) < Math.abs(steps[best] - v) ? i : best), 0);
+
 export function ShopBrowser({ categories, items }: { categories: ShopCategory[]; items: ShopItem[] }) {
+  const steps = stopsFor(items);
+  const full: Range = [0, steps.length - 1];
   const [active, setActive] = useState(ALL);
+  const [range, setRange] = useState<Range>(full);
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [listOpen, setListOpen] = useState(false); // phones only
   const [page, setPage] = useState(1);
@@ -69,6 +93,10 @@ export function ShopBrowser({ categories, items }: { categories: ShopCategory[];
       setSize((SIZES as readonly number[]).includes(show) ? show : DEFAULT_SIZE);
       const n = Number(q.get("page"));
       setPage(Number.isInteger(n) && n > 1 ? n : 1);
+      const kva = /^(\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)$/.exec(q.get("kva") ?? "");
+      const lo = kva ? nearest(steps, Number(kva[1])) : 0;
+      const hi = kva ? nearest(steps, Number(kva[2])) : steps.length - 1;
+      setRange(top && KVA_SLUGS.includes(h) && lo <= hi ? [lo, hi] : [0, steps.length - 1]);
     };
     read();
     window.addEventListener("popstate", read);
@@ -77,19 +105,24 @@ export function ShopBrowser({ categories, items }: { categories: ShopCategory[];
       window.removeEventListener("popstate", read);
       window.removeEventListener("hashchange", read);
     };
-    // categories come from the server and don't change after render.
+    // categories and items come from the server and don't change after render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** Write the view into the address (one history entry per change). */
-  function remember(next: { active: string; page: number; size: number }) {
+  /** Write the view into the address: one history entry per change, or none while dragging the slider (replace). */
+  function remember(next: { active: string; page: number; size: number; range?: Range }, replace = false) {
     const q = new URLSearchParams(window.location.search);
     if (next.page > 1) q.set("page", String(next.page));
     else q.delete("page");
     if (next.size !== DEFAULT_SIZE) q.set("show", String(next.size));
     else q.delete("show");
+    const r = next.range ?? full;
+    if (KVA_SLUGS.includes(next.active) && (r[0] > 0 || r[1] < steps.length - 1)) q.set("kva", `${steps[r[0]]}-${steps[r[1]]}`);
+    else q.delete("kva");
     const search = q.toString();
-    window.history.pushState(null, "", `${window.location.pathname}${search ? `?${search}` : ""}${next.active ? `#${next.active}` : ""}`);
+    const url = `${window.location.pathname}${search ? `?${search}` : ""}${next.active ? `#${next.active}` : ""}`;
+    if (replace) window.history.replaceState(null, "", url);
+    else window.history.pushState(null, "", url);
   }
 
   /** Bring the grid's top back into view when it has scrolled above the screen. */
@@ -101,19 +134,28 @@ export function ShopBrowser({ categories, items }: { categories: ShopCategory[];
   }
 
   function choose(slug: string) {
+    // Moving between the generator categories keeps the kVA range; anywhere else drops it.
+    const keep = KVA_SLUGS.includes(slug) ? range : full;
     setActive(slug);
     setPage(1);
+    setRange(keep);
     const top = slug ? parentOf(slug) : null;
     if (top) setOpen(new Set([top]));
     setListOpen(false);
-    remember({ active: slug, page: 1, size });
+    remember({ active: slug, page: 1, size, range: keep });
     toGridTop();
   }
 
   function goTo(n: number) {
     setPage(n);
-    remember({ active, page: n, size });
+    remember({ active, page: n, size, range });
     toGridTop();
+  }
+
+  function setKva(next: Range) {
+    setRange(next);
+    setPage(1);
+    remember({ active, page: 1, size, range: next }, true);
   }
 
   function resize(n: number) {
@@ -122,13 +164,17 @@ export function ShopBrowser({ categories, items }: { categories: ShopCategory[];
     const p = Math.floor(first / n) + 1;
     setSize(n);
     setPage(p);
-    remember({ active, page: p, size: n });
+    remember({ active, page: p, size: n, range });
   }
 
   const toggle = (slug: string) => setOpen((o) => (o.has(slug) ? new Set() : new Set([slug])));
 
-  const shows = (it: ShopItem) => active === ALL || it.top === active || it.sub === active;
-  const matching = items.filter(shows);
+  const inCategory = (it: ShopItem) => active === ALL || it.top === active || it.sub === active;
+  const sliding = KVA_SLUGS.includes(active);
+  const narrowed = sliding && (range[0] > 0 || range[1] < steps.length - 1);
+  const inRange = (it: ShopItem) => !narrowed || (it.kva !== null && kvaOverlaps(it.kva, steps[range[0]], steps[range[1]]));
+  const here = items.filter(inCategory);
+  const matching = here.filter(inRange);
   const visible = matching.length;
   const pages = Math.max(1, Math.ceil(visible / size));
   const current = Math.min(page, pages); // a stale ?page= past the end shows the last page
@@ -213,9 +259,21 @@ export function ShopBrowser({ categories, items }: { categories: ShopCategory[];
       <div ref={gridRef} className="min-w-0 scroll-mt-28">
         <h2 className="sr-only">Products</h2>
         <p aria-live="polite" className="sr-only">
-          {labelOf(active)}: {visible} product{visible === 1 ? "" : "s"}
+          {labelOf(active)}
+          {narrowed ? `, ${formatKva(steps[range[0]])} to ${formatKva(steps[range[1]])}` : ""}: {visible} product{visible === 1 ? "" : "s"}
           {pages > 1 ? `, page ${current} of ${pages}` : ""}
         </p>
+
+        {sliding && (
+          <KvaRange
+            steps={steps}
+            value={range}
+            onChange={setKva}
+            onReset={() => setKva(full)}
+            matches={visible}
+            unrated={here.filter((it) => it.kva === null).length}
+          />
+        )}
 
         <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <p className="font-mono text-[12px] font-medium uppercase tracking-[0.14em] text-navy-600">
@@ -246,6 +304,13 @@ export function ShopBrowser({ categories, items }: { categories: ShopCategory[];
             </li>
           ))}
         </ul>
+
+        {visible === 0 && narrowed && (
+          <p className="border-y border-navy-200 py-6 text-[16px] text-navy-800">
+            No products listed in this range yet. Widen the range, or{" "}
+            <Link href="/contact" className="font-semibold text-signal-ink underline-offset-4 hover:underline">ask us for the size you need</Link>.
+          </p>
+        )}
 
         {pages > 1 && (
           <nav aria-label="Pages" className="mt-10 flex flex-wrap items-center justify-center gap-x-2 gap-y-5 sm:justify-between">

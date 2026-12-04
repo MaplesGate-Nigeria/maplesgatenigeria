@@ -2,6 +2,7 @@
 // Editors only choose from designed, token-limited options here: no colours, custom CSS or raw HTML.
 import { z } from "zod";
 import { MEDIA_KEY } from "@/lib/media";
+import { MAX_KVA } from "./kva";
 
 // Products are grouped by category only (owner, 2026-12-02). Categories may have one level of subcategories
 // (e.g. Equipment & Machinery › Lifting Equipment), mapped from the 2026 company profile; editors pick one category
@@ -86,12 +87,20 @@ export const productInput = z
     specs: z.array(specSchema).max(60, "Up to 60 specs."),
     images: z.array(imageSchema).max(12, "Up to 12 images."),
     datasheet: datasheetSchema.nullable(),
+    // Power rating range in kVA, for generators only (src/lib/shop/kva.ts). A single model has min = max.
+    kvaMin: z.number("Use a number of kVA.").positive("Use a rating above 0 kVA.").max(MAX_KVA).nullable(),
+    kvaMax: z.number("Use a number of kVA.").positive("Use a rating above 0 kVA.").max(MAX_KVA).nullable(),
     seoTitle: optionalText(70),
     seoDescription: optionalText(160),
   })
   .refine((v) => v.priceOnRequest || v.priceNgn !== null, {
     path: ["priceNgn"],
     message: "Enter a price, or tick “Price on request”.",
+  })
+  .refine((v) => (v.kvaMin === null) === (v.kvaMax === null), { path: ["kvaMin"], message: "Enter the smallest rating too." })
+  .refine((v) => v.kvaMin === null || v.kvaMax === null || v.kvaMax >= v.kvaMin, {
+    path: ["kvaMax"],
+    message: "The largest rating can't be below the smallest.",
   });
 // Photos are optional (owner, 2026-12-02): a product without them shows its category's illustration, labelled as one.
 export type ProductInput = z.infer<typeof productInput>;
@@ -151,6 +160,8 @@ export type Product = {
   specs: Spec[];
   images: ProductImage[];
   datasheet: Datasheet | null;
+  kvaMin: number | null;
+  kvaMax: number | null;
   featured: boolean;
   status: ProductStatus;
   seoTitle: string | null;
@@ -160,7 +171,7 @@ export type Product = {
 };
 
 export const PRODUCT_COLUMNS =
-  "id, slug, name, summary, description, category_id, brand, price_ngn, price_on_request, stock_status, specs, images, datasheet, featured, status, seo_title, seo_description, published_at, updated_at, category:product_categories(name, slug, sort_order, parent:parent_id(name, slug, sort_order))";
+  "id, slug, name, summary, description, category_id, brand, price_ngn, price_on_request, stock_status, specs, images, datasheet, kva_min, kva_max, featured, status, seo_title, seo_description, published_at, updated_at, category:product_categories(name, slug, sort_order, parent:parent_id(name, slug, sort_order))";
 
 type Row = Record<string, unknown> & { category?: unknown };
 type CategoryRef = { name: string; slug: string; sortOrder: number };
@@ -191,6 +202,8 @@ export function mapProduct(r: Row): Product {
     specs: (r.specs as Spec[]) ?? [],
     images: (r.images as ProductImage[]) ?? [],
     datasheet: (r.datasheet as Datasheet) ?? null,
+    kvaMin: r.kva_min == null ? null : Number(r.kva_min),
+    kvaMax: r.kva_max == null ? null : Number(r.kva_max),
     featured: Boolean(r.featured),
     status: r.status as ProductStatus,
     seoTitle: (r.seo_title as string) ?? null,
